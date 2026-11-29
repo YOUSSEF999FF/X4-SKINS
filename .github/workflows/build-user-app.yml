@@ -92,6 +92,16 @@ jobs:
           fi
           echo "KEYSTORE_PATH=$JKS" >> "$GITHUB_ENV"
 
+      # The SITE page: puts the site address + the app key into the app (the key is hidden inside the code, never shown).
+      # Needs two repository secrets: X4_SITE_URL and X4_APP_KEY (printed by the site workflow). Without them the app
+      # still builds and the SITE page just says "not connected".
+      - name: Connect the SITE page (address + key)
+        env:
+          X4_SITE_URL: ${{ secrets.X4_SITE_URL }}
+          X4_APP_KEY: ${{ secrets.X4_APP_KEY }}
+          X4_APP_KID: ${{ secrets.X4_APP_KID }}
+        run: python3 user-app/gen_site_config.py
+
       # Builds BOTH editions in one go: "full" (all effects) and "lite" (no effects, for weak phones).
       - name: Build release APKs (full + lite)
         working-directory: user-app
