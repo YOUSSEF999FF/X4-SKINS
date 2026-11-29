@@ -195,6 +195,7 @@
 
   var I = (X4.i18n = new X4.Emitter());
   I.langs = LANGS;
+  I.add = function (o) { for (var k in o) S[k] = o[k]; };       // other modules (hub.js) register their own texts
   I.lang = 'en';
 
   I.t = function (key) {

@@ -5,6 +5,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.res.AssetFileDescriptor;
@@ -20,6 +21,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.util.LruCache;
 import android.util.Log;
 import android.view.DisplayCutout;
 import android.view.Gravity;
@@ -108,6 +110,11 @@ public class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private WebView yt;                        // YouTube player view, created on demand, above the interface
     private boolean ytPlayWhenShown;           // the last load asked for autoplay and the view has not been shown since
+    private static final String HUB_IMG_HOST = "x4img.invalid";     // private address of the SITE pictures: only this shell answers it
+    private SiteApi hubApi;                    // the signed + encrypted channel to the site (null = not connected)
+    private final LruCache<String, SiteApi.Img> hubImgs = new LruCache<String, SiteApi.Img>(24 * 1024 * 1024) {
+        @Override protected int sizeOf(String k, SiteApi.Img v) { return v.bytes.length; }
+    };
 
     // ------------------------------------------------------------------ lifecycle
 
@@ -382,6 +389,7 @@ public class MainActivity extends Activity {
             if (HOST.equals(u.getHost()) && u.getPath() != null && u.getPath().endsWith("/www/assets/bg.mp4")) {
                 return serveVideo(request);
             }
+            if (HUB_IMG_HOST.equals(u.getHost())) return hubImage(u);       // SITE pictures: decrypted here, never reachable from outside
             return loader.shouldInterceptRequest(u);
         }
 
@@ -877,6 +885,46 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ------------------------------------------------------------------ the SITE (hub): signed requests, encrypted answers
+
+    /** The channel to the site, built once. null when this build has no site address / key (the page then says "not connected"). */
+    private synchronized SiteApi hub() {
+        if (hubApi != null) return hubApi;
+        byte[] key = SiteConfig.key();
+        if (SiteConfig.URL.isEmpty() || key == null) return null;
+        SharedPreferences sp = getSharedPreferences("x4site", MODE_PRIVATE);
+        String iid = sp.getString("iid", "");
+        if (iid.length() < 16) {
+            iid = SiteApi.newInstallId();
+            sp.edit().putString("iid", iid).apply();
+        }
+        String ver = "";
+        try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) { }
+        String ed = getPackageName().endsWith(".lite") ? "lite" : "full";
+        SiteApi api = new SiteApi(SiteConfig.URL, SiteConfig.KID, key, iid, ver, ed);
+        if (api.configured()) hubApi = api;
+        return hubApi;
+    }
+
+    /** Serves https://x4img.invalid/<id> : the picture is fetched with a signed request, decrypted in memory, handed to the page. */
+    private WebResourceResponse hubImage(Uri u) {
+        Map<String, String> h = new HashMap<>();
+        h.put("Cache-Control", "no-store");
+        String id = u.getLastPathSegment();
+        SiteApi.Img im = id == null ? null : hubImgs.get(id);
+        if (im == null && id != null) {
+            SiteApi api = hub();
+            im = api == null ? null : api.image(id);
+            if (im != null) hubImgs.put(id, im);
+        }
+        if (im == null) return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", h, new ByteArrayInputStream(new byte[0]));
+        return new WebResourceResponse(im.mime, null, 200, "OK", h, new ByteArrayInputStream(im.bytes));
+    }
+
+    private void hubAnswer(String id, int status, String text) {
+        js("window.__native_onHub&&window.__native_onHub(" + JSONObject.quote(id) + "," + status + "," + JSONObject.quote(text == null ? "" : text) + ")");
+    }
+
     // ------------------------------------------------------------------ page 3 : downloads
 
     private void emitDl(JSONObject o) {
@@ -894,7 +942,7 @@ public class MainActivity extends Activity {
 
     private void startDownload(Site st, String url, String ua, String cd, String mime, long len) {
         if (url == null || !(isHttp(url) || url.startsWith("data:"))) { dlNote("unsupported"); return; }   // blob: and the like cannot be read from outside the page
-        Downloader.Task t = downloader.create(url, ua, cd, mime, len, st.wv.getUrl());
+        Downloader.Task t = downloader.create(url, ua, cd, mime, len, st == null ? null : st.wv.getUrl());
         if (Downloader.needsLegacyPermission()
                 && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
             waitingForPermission.add(t);
@@ -1094,6 +1142,61 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void ytStop() {
             runOnUiThread(() -> ytStopUi());
+        }
+
+        // ---------------------------------------------------------------- the SITE page
+
+        /** A request to the site (GET/POST under /api/c/). The answer arrives later through __native_onHub(id, status, text). */
+        @JavascriptInterface
+        public void hubApi(final String id, final String method, final String path, final String body) {
+            pool.execute(() -> {
+                SiteApi api = hub();
+                byte[] b = (body == null || body.isEmpty()) ? null : body.getBytes(StandardCharsets.UTF_8);
+                if (api == null || !SiteApi.allowed(method, path) || path.startsWith("/api/c/link") || (b != null && b.length > 8192)) {
+                    hubAnswer(id, 0, "");
+                    return;
+                }
+                SiteApi.Res r = api.call(method, path, b);
+                hubAnswer(id, r.status, r.text());
+            });
+        }
+
+        /** The person tapped a link button: the shell asks the site for the address NOW and opens / downloads it itself. The page never sees it. */
+        @JavascriptInterface
+        public void hubGo(final String id, final String linkId) {
+            pool.execute(() -> {
+                SiteApi api = hub();
+                if (api == null || linkId == null || !linkId.matches("[a-z0-9]{4,16}")) { hubAnswer(id, 0, ""); return; }
+                SiteApi.Res r = api.call("POST", "/api/c/link", ("{\"id\":\"" + linkId + "\"}").getBytes(StandardCharsets.UTF_8));
+                if (r.status != 200) { hubAnswer(id, r.status, r.status == 403 ? r.text() : ""); return; }     // 403 = the ban notice
+                final String url, kind;
+                try {
+                    JSONObject o = new JSONObject(r.text());
+                    url = o.optString("url", "");
+                    kind = o.optString("kind", "web");
+                } catch (Exception e) {
+                    hubAnswer(id, -2, "");
+                    return;
+                }
+                runOnUiThread(() -> {
+                    if ("download".equals(kind) && isHttp(url)) {
+                        startDownload(null, url, "Mozilla/5.0 (Linux; Android " + Build.VERSION.RELEASE + ") X4SKINS", "", "", -1);
+                    } else {
+                        openOutside(url);
+                    }
+                });
+                hubAnswer(id, 200, "{\"ok\":true,\"kind\":" + JSONObject.quote(kind) + "}");
+            });
+        }
+
+        /** While the SITE page is open the screen cannot be captured (no screenshots, no screen recording, blank in the recent-apps list). */
+        @JavascriptInterface
+        public void hubSecure(final boolean on) {
+            runOnUiThread(() -> {
+                Window w = getWindow();
+                if (on) w.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
+                else w.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            });
         }
 
         @JavascriptInterface

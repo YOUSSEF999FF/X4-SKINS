@@ -72,6 +72,7 @@
       if (name === 'start') X4.start.enter();             // 18 MAX emblem → list of links
       else if (name === 'explain') X4.explain.enter();    // player + floating bar
       else if (name === 'info') X4.info.enter();          // social links
+      else if (name === 'hub') X4.hub.enter();            // the site (content from the admin app)
     });
     return p;
   }
@@ -80,6 +81,7 @@
     if (here === 'start') X4.start.teardown();             // closes the sites; downloads keep running
     else if (here === 'explain') X4.explain.leave();       // stops the player
     else if (here === 'info') X4.info.leave();
+    else if (here === 'hub') { if (X4.hub.back()) return Promise.resolve(false); X4.hub.leave(); }   // inside a page → the list first
     var p = X4.router.back();
     homeBg.setActive(true);                               // every phase-1 sub page returns to page 2
     return p;
@@ -162,6 +164,7 @@
 
   /* Android back button: JS answers true when it handled it, otherwise the app closes */
   window.__native_onBack = function () {
+    if (X4.hub && X4.hub.isBanned()) return false;          // the ban screen cannot be dismissed (back closes the app)
     if (netVisible) return false;
     if (X4.update.isShown()) return X4.update.handleBack();
     if (X4.leave.isOpen()) { X4.leave.cancel(); return true; }
@@ -169,6 +172,7 @@
     if (X4.emblem.isPlaying() || X4.router.isBusy()) return true;
     var c = X4.router.cur();
     if (c === 'intro') { X4.intro.skip(); return true; }
+    if (c === 'hub') { if (X4.hub.back()) return true; back(); return true; }
     if (c === 'start') return X4.start.onBack();          // back inside the site → list → page 2
     if (c !== 'home') { back(); return true; }
     return false;
@@ -197,7 +201,7 @@
     X4.$('#intro-skip').addEventListener('click', function () { X4.intro.skip(); });
     X4.$$('[data-back]').forEach(function (b) { b.addEventListener('click', back); });
 
-    var radii = { 'btn-start': 27, 'btn-explain': 22, 'btn-info': 23 };
+    var radii = { 'btn-start': 27, 'btn-explain': 22, 'btn-site': 20, 'btn-info': 23 };
     X4.$$('.btn-main').forEach(function (b) {
       X4.fx.pressable(b, { radius: radii[b.id] || 22 });
       b.addEventListener('click', function () { nav(b.getAttribute('data-go')); });
