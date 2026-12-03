@@ -548,6 +548,49 @@ h3.hb-h, .hb-text.hb-h { font-size: 18px; font-weight: 800; color: #fff; text-sh
 .hm-name input:focus { border-color: rgba(var(--neon), .95); box-shadow: 0 0 0 3px rgba(var(--neon), .16); }
 .hm-name .btn { width: 84px; margin: 0; }
 
+/* ---- daily streak row + the link / invite / reward buttons inside "my points" */
+.hm-streak { margin: 2px 0 8px; padding: 9px 12px 8px; border-radius: 15px; border: 1px solid rgba(255, 190, 90, .34); background: linear-gradient(180deg, rgba(255, 190, 90, .13), rgba(255, 120, 40, .06)); text-align: center; }
+.hm-streak b { display: block; font-size: 14px; font-weight: 800; color: #ffe2a8; text-shadow: 0 0 12px rgba(255, 170, 60, .55); }
+.hm-streak span { display: block; margin-top: 3px; font-size: 11.5px; line-height: 1.6; color: var(--dim); }
+.hm-streak span.keep { color: #ffd98a; }
+.hm-acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.hm-acts[data-n="2"] { grid-template-columns: repeat(2, 1fr); }
+.hm-acts[data-n="1"] { grid-template-columns: 1fr; }
+#hub-me .hm-acts .btn { margin: 0; height: auto; min-height: 64px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; letter-spacing: 0; line-height: 1.3; }
+#hub-me .hm-acts .btn[hidden] { display: none; }
+.hm-acts .btn i { font-style: normal; font-size: 19px; line-height: 1; position: relative; z-index: 2; }
+.hm-acts .btn.hot { border-color: rgba(255, 215, 120, .75); color: #fff2c4; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 0 18px rgba(255, 200, 80, .45); }
+
+/* ---- the second dialog: link / invite / reward */
+#hub-sub { z-index: 540; }
+.hs-body { display: flex; flex-direction: column; gap: 12px; margin: 10px 0 14px; text-align: start; }
+#hub-sub .btn { margin: 0; }
+.hs-p { margin: 0; font-size: 13px; line-height: 1.85; color: var(--dim); overflow-wrap: anywhere; }
+.hs-p.ok { color: #c4f4d6; font-weight: 700; }
+.hs-big { font-size: 46px; line-height: 1; text-align: center; filter: drop-shadow(0 0 14px rgba(90, 230, 150, .6)); }
+.hs-sec { margin: 6px 2px 0; font-size: 11px; font-weight: 800; letter-spacing: .18em; color: rgba(160, 215, 255, .8); text-transform: uppercase; }
+.hs-code { direction: ltr; text-align: center; padding: 12px 8px; border-radius: 16px; border: 1px solid rgba(var(--neon), .5); background: rgba(3, 9, 22, .62); box-shadow: 0 0 18px rgba(var(--neon), .2); -webkit-user-select: text; user-select: text; }
+.hs-code b { font-family: 'Archivo Black', Impact, sans-serif; font-size: 30px; font-weight: 400; letter-spacing: .12em; color: #fff; text-shadow: 0 0 22px rgba(var(--neon), .8); }
+.hs-cmd { display: flex; align-items: center; gap: 8px; direction: ltr; }
+.hs-cmd code { flex: 1; min-width: 0; padding: 11px 12px; border-radius: 13px; border: 1px solid rgba(150, 210, 255, .3); background: rgba(3, 9, 22, .62); color: #d2ebff; font-size: 12.5px; line-height: 1.5; font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; word-break: break-all; -webkit-user-select: text; user-select: text; }
+.hs-cmd .btn { width: 84px; flex: none; height: 42px; }
+.hs-st { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12.5px; color: var(--dim); }
+.lk-spin.sm { width: 16px; height: 16px; border-width: 2.2px; }
+.hs-exp { text-align: center; font-size: 11.5px; color: var(--dim); direction: ltr; margin-top: -6px; }
+.hs-btns { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.hs-btns.two { grid-template-columns: 1fr 1fr; }
+.hs-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hs-stat { text-align: center; padding: 10px 6px; border-radius: 15px; border: 1px solid rgba(150, 210, 255, .22); background: rgba(120, 190, 255, .08); }
+.hs-stat b { display: block; font-size: 22px; font-weight: 800; color: #fff; text-shadow: 0 0 14px rgba(var(--neon), .5); direction: ltr; }
+.hs-stat span { display: block; margin-top: 2px; font-size: 11px; line-height: 1.45; color: var(--dim); }
+.hs-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border-radius: 13px; border: 1px solid rgba(150, 210, 255, .2); background: rgba(120, 190, 255, .07); font-size: 12.5px; color: var(--ice); }
+.hs-chip { font-size: 11.5px; font-weight: 800; }
+.hs-chip.pending { color: #ffe2a8; }
+.hs-chip.approved { color: #9ff0c0; }
+.hs-chip.rejected { color: #ff9aa8; }
+.hs-note { margin-top: -6px; padding: 0 12px; font-size: 11.5px; line-height: 1.7; color: var(--dim); overflow-wrap: anywhere; }
+
+
 /* effects off (automatic on weak phones, or by the button): nothing animates, nothing is blurred */
 #screen-hub.fx-off *, #screen-hub.fx-off *::before, #screen-hub.fx-off *::after { animation: none !important; transition: none !important; }
 #screen-hub.fx-off .info-card, #screen-hub.fx-off .link-btn, #screen-hub.fx-off .hub-chip, #screen-hub.fx-off .hub-fxbtn, #screen-hub.fx-off .back { backdrop-filter: none; -webkit-backdrop-filter: none; }

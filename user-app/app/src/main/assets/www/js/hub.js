@@ -136,6 +136,7 @@
       if (fxOn() && (m.points | 0) !== old && ptsBtn.animate) ptsBtn.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.22)', offset: .35 }, { transform: 'scale(1)' }], { duration: 480, easing: 'ease-out' });
     }
     if (meOpen) fillMe();
+    paintDaily();
   }
   function floatPlus(n, from) {
     if (!fxOn() || !n) return;
@@ -150,7 +151,7 @@
   function gotAward(a, from) {
     if (!a) return;
     floatPlus(a.added, from);
-    if (me) setMe({ points: a.points, name: me.name, goal: me.goal, reached: me.goal > 0 && a.points >= me.goal });
+    if (me) setMe(Object.assign({}, me, { points: a.points, reached: me.goal > 0 && a.points >= me.goal }));
     if (a.goal) { X4.native.haptic(); setTimeout(openMe, 700); }
   }
 
@@ -229,7 +230,7 @@
     }
     if (settings && settings['points.daily'] > 0) {
       var d = card('', 'play', I.t('hub.daily') + ' +' + settings['points.daily'], null, claimDaily, false);
-      d.classList.add('daily'); bodyEl.appendChild(d); cards.push(d);
+      d.classList.add('daily'); bodyEl.appendChild(d); cards.push(d); dailyEl = d; paintDaily();
     }
     if (!pages.length) { bodyEl.appendChild(h('div', 'lk-note', I.t('hub.empty'))); return; }
     pages.forEach(function (p) {
@@ -239,13 +240,30 @@
     reveal(cards);
   }
 
+  /* the streak line under the daily-bonus card ("Day streak: 3") */
+  var dailyEl = null;
+  function streakLine() {
+    var st = me && me.streak;
+    if (!st || !(st.len > 0) || !X4.hubAcct) return '';
+    return '🔥 ' + fmt(I.t('acct.st.len'), { n: st.len }) + (st.today ? '  ✓' : '');
+  }
+  function paintDaily() {
+    if (!dailyEl || !dailyEl.isConnected) return;
+    var tx = dailyEl.querySelector('.lk-txt'); if (!tx) return;
+    var sub = tx.querySelector('.lk-sub'), line = streakLine();
+    if (!line) { if (sub) sub.remove(); return; }
+    if (!sub) { sub = h('span', 'lk-sub'); tx.appendChild(sub); }
+    sub.textContent = line;
+  }
   function claimDaily() {
     api('POST', '/api/c/daily', {}).then(function (r) {
       if (r.status !== 200 || !r.json) return X4.toast(I.t('hub.err'));
       if (r.json.me) setMe(r.json.me);
       if (r.json.claimed) return X4.toast(I.t('hub.claimed'));
-      X4.toast(fmt(I.t('hub.dailyOk'), { n: r.json.award.added }));
-      gotAward(r.json.award);
+      var aw = r.json.award, msg = fmt(I.t('hub.dailyOk'), { n: aw.added });
+      if (aw.bonus > 0 && aw.mark) msg += ' · ' + fmt(I.t('acct.st.bonus'), { m: aw.mark, b: aw.bonus });
+      X4.toast(msg);
+      gotAward(aw);
     });
   }
 
@@ -513,6 +531,7 @@
     X4.$('#hm-save .lbl').textContent = I.t('hub.save');
     X4.$('#hm-close .lbl').textContent = I.t('hub.close');
     X4.$('#hm-lbl').textContent = I.t('hub.name');
+    if (X4.hubAcct) X4.hubAcct.fill(me, settings);
   }
   function openMe() {
     if (meOpen || !me || !active) return;
@@ -581,6 +600,7 @@
     ptsBtn = X4.$('#hub-pts'); ptsN = X4.$('#hub-pts-n'); ptsGoal = X4.$('#hub-pts-g'); fxBtn = X4.$('#hub-fx');
     meModal = X4.$('#hub-me'); mePanel = X4.$('.panel', meModal);
     X4.fx.pressable(X4.$('#hm-contact'), { radius: 17 });
+    if (X4.hubAcct) X4.hubAcct.init({ api: api, setMe: setMe, getMe: function () { return me; }, getSettings: function () { return settings; }, fxOn: fxOn });
     ptsBtn.addEventListener('click', function () { X4.native.haptic(); openMe(); });
     fxBtn.addEventListener('click', toggleFx);
     X4.$('#hm-close').addEventListener('click', closeMe);
@@ -607,9 +627,10 @@
     spinner();
     boot().then(function (ok) { if (ok) { render(false); enterAnim(false); } });
   }
-  function leave() { active = false; token++; closeMe(); flushHits(); secure(false); }
+  function leave() { active = false; token++; if (X4.hubAcct) X4.hubAcct.close(true); closeMe(); flushHits(); secure(false); }
   /* the Android back button / header arrow: true when the hub handled it itself (a page → the list) */
   function back() {
+    if (X4.hubAcct && X4.hubAcct.back()) return true;
     if (meOpen) { closeMe(); return true; }
     if (!active) return false;
     if (stack.length) {

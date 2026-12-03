@@ -262,11 +262,30 @@
         <div class="hm-score" dir="ltr"><b id="hm-n">0</b><span id="hm-goal"></span></div>
         <div class="hm-bar"><i id="hm-fill"></i></div>
         <p class="sub" id="hm-msg"></p>
+        <div class="hm-streak" id="hm-streak" hidden></div>
         <button id="hm-contact" class="btn btn-primary" type="button" hidden><span class="lbl"></span></button>
         <button id="hm-daily" class="btn btn-ghost" type="button"><span class="lbl"></span></button>
+        <div class="hm-acts" id="hm-acts" hidden data-n="0">
+          <button id="hm-link" class="btn btn-ghost" type="button" hidden><i aria-hidden="true">🔗</i><span class="lbl"></span></button>
+          <button id="hm-inv" class="btn btn-ghost" type="button" hidden><i aria-hidden="true">👥</i><span class="lbl"></span></button>
+          <button id="hm-rw" class="btn btn-ghost" type="button" hidden><i aria-hidden="true">🎁</i><span class="lbl"></span></button>
+        </div>
         <label class="hm-lbl" id="hm-lbl" for="hm-input"></label>
         <div class="hm-name"><input id="hm-input" type="text" maxlength="24" autocomplete="off" spellcheck="false"><button id="hm-save" class="btn btn-ghost" type="button"><span class="lbl"></span></button></div>
         <button id="hm-close" class="btn btn-ghost" type="button"><span class="lbl"></span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== SITE : link / invite / reward (opens over "my points") ============================== -->
+  <div id="hub-sub" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-backdrop"></div>
+    <div class="panel">
+      <div class="panel-glass"><span class="sheen"></span></div>
+      <div class="panel-body">
+        <h2 id="hs-title"></h2>
+        <div id="hs-body" class="hs-body"></div>
+        <button id="hs-close" class="btn btn-ghost" type="button"><span class="lbl"></span></button>
       </div>
     </div>
   </div>
@@ -296,6 +315,7 @@
 <script src="js/explain.js"></script>
 <script src="js/info.js"></script>
 <script src="js/hub.js"></script>
+<script src="js/hub-acct.js"></script>
 <script src="js/router.js"></script>
 <script src="js/app.js"></script>
 </body>
