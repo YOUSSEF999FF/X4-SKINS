@@ -43,6 +43,9 @@
   row('hub.reached', 'وصلت إلى الهدف! تواصل مع المطوّر لاستلام جائزتك', 'You reached the goal! Contact the developer to claim your reward', '¡Llegaste a la meta! Contacta al desarrollador para tu premio', 'Bạn đã đạt mục tiêu! Hãy liên hệ nhà phát triển để nhận thưởng', 'आप लक्ष्य तक पहुँच गए! इनाम के लिए डेवलपर से संपर्क करें', 'Você atingiu a meta! Fale com o desenvolvedor para receber seu prêmio');
   row('hub.contact', 'تواصل مع المطوّر', 'Contact the developer', 'Contactar al desarrollador', 'Liên hệ nhà phát triển', 'डेवलपर से संपर्क करें', 'Falar com o desenvolvedor');
   row('hub.close', 'إغلاق', 'Close', 'Cerrar', 'Đóng', 'बंद करें', 'Fechar');
+  row('hub.busy.quota', 'الخدمة وصلت للحد اليومي المجاني. هترجع الساعة {t} بتوقيتك.', 'The service reached its free daily limit. It comes back at {t} your time.', 'El servicio alcanzó su límite diario gratuito. Vuelve a las {t} (tu hora).', 'Dịch vụ đã đạt giới hạn miễn phí trong ngày. Sẽ hoạt động lại lúc {t} (giờ của bạn).', 'सेवा अपनी मुफ़्त दैनिक सीमा तक पहुँच गई। यह आपके समय के अनुसार {t} पर लौटेगी।', 'O serviço atingiu o limite diário gratuito. Volta às {t} (seu horário).');
+  row('hub.busy.quiet', 'الخدمة مضغوطة النهارده، فالنقاط والتعليقات والتفاعلات واقفة مؤقتاً. التصفح والتحميل شغّالين، والباقي بيرجع الساعة {t} بتوقيتك.', 'The service is very busy today, so points, comments and reactions are paused. Browsing and downloads still work; the rest returns at {t} your time.', 'El servicio está muy cargado hoy: puntos, comentarios y reacciones en pausa. Navegar y descargar sigue funcionando; el resto vuelve a las {t} (tu hora).', 'Hôm nay dịch vụ rất tải nên điểm, bình luận và cảm xúc tạm dừng. Xem và tải vẫn hoạt động; phần còn lại trở lại lúc {t} (giờ của bạn).', 'आज सेवा पर बहुत भार है, इसलिए अंक, कमेंट और रिएक्शन रुके हैं। ब्राउज़िंग और डाउनलोड चालू हैं; बाकी आपके समय के अनुसार {t} पर लौटेगा।', 'O serviço está muito carregado hoje: pontos, comentários e reações em pausa. Navegar e baixar continua; o resto volta às {t} (seu horário).');
+  row('hub.busy.x', 'الخدمة مضغوطة دلوقتي أو وصلت للحد اليومي. جرّب بعد شوية — الحد بيتجدد الساعة {t} بتوقيتك.', 'The service is busy right now or reached its daily limit. Try again in a bit — the limit renews at {t} your time.', 'El servicio está ocupado o alcanzó su límite diario. Prueba en un rato: se renueva a las {t} (tu hora).', 'Dịch vụ đang bận hoặc đã đạt giới hạn ngày. Thử lại sau — giới hạn làm mới lúc {t} (giờ của bạn).', 'सेवा अभी व्यस्त है या दैनिक सीमा तक पहुँच गई है। थोड़ी देर बाद कोशिश करें — सीमा आपके समय के अनुसार {t} पर नवीनीकृत होती है।', 'O serviço está ocupado ou atingiu o limite diário. Tente daqui a pouco — o limite renova às {t} (seu horário).');
   row('hub.maint', 'الموقع تحت الصيانة', 'Under maintenance', 'En mantenimiento', 'Đang bảo trì', 'रखरखाव जारी है', 'Em manutenção');
   row('hub.ban.title', 'تم حظرك', 'YOU ARE BANNED', 'ESTÁS BLOQUEADO', 'BẠN ĐÃ BỊ CHẶN', 'आप प्रतिबंधित हैं', 'VOCÊ FOI BLOQUEADO');
   row('hub.ban.ip', 'عنوان IP الخاص بك', 'Your IP address', 'Tu dirección IP', 'Địa chỉ IP của bạn', 'आपका IP पता', 'Seu endereço IP');
@@ -53,6 +56,24 @@
   row('hub.linkfail', 'تعذّر فتح الرابط', 'Could not open the link', 'No se pudo abrir el enlace', 'Không thể mở liên kết', 'लिंक नहीं खुल सका', 'Não foi possível abrir o link');
 
   function fmt(s, o) { for (var k in o) s = s.split('{' + k + '}').join(String(o[k])); return s; }
+
+  /* "the service is resting": either the server says so (an encrypted 503 {busy:{reset,why}} — emergency mode, or a spent free limit), or Cloudflare itself
+     answered with its own unencrypted 429 / 5xx page (nothing the app can trust or read, but it means "busy / over the daily limit") */
+  function busyOf(r) {
+    if (!r) return null;
+    if (r.status === 503 && r.json && r.json.busy) return { reset: (r.json.busy.reset | 0), why: r.json.busy.why === 'quota' ? 'quota' : 'quiet' };
+    if (!r.json && (r.status === 429 || (r.status >= 500 && r.status <= 599))) return { reset: 0, why: 'x' };
+    return null;
+  }
+  /* the reset moment in THIS phone's own clock (no reset given = the next 00:00 UTC, when Cloudflare's daily counters restart) */
+  function clockText(reset) {
+    var ms = reset > 0 ? reset * 1000 : (Math.floor(Date.now() / 86400000) + 1) * 86400000, d = new Date(ms);
+    try { return d.toLocaleTimeString(I.lang === 'pt' ? 'pt-BR' : I.lang, { hour: 'numeric', minute: '2-digit' }); }
+    catch (e) { return d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
+  }
+  function busyText(b) { return fmt(I.t('hub.busy.' + b.why), { t: clockText(b.reset) }); }
+  /* the sentence for a failed request: the "resting" explanation when that is what happened, otherwise the given text key */
+  function errText(r, key) { var b = busyOf(r); return b ? busyText(b) : I.t(key || 'hub.err'); }
 
   /* ------------------------------------------------------------------ the native request channel */
   var pending = {}, seq = 0;
@@ -172,6 +193,13 @@
       bodyEl.appendChild(w); return;
     }
     if (r.status === 404 && r.json && r.json.error === 'gone') return message(I.t('hub.gone'));
+    var bz = busyOf(r);
+    if (bz) {
+      clear(bodyEl);
+      var wz = h('div', 'hub-state'); wz.appendChild(h('div', 'hub-big', '⏳')); wz.appendChild(h('p', null, busyText(bz)));
+      if (retry) { var bt = h('button', 'btn btn-primary', null); bt.type = 'button'; bt.appendChild(h('span', 'lbl', I.t('net.retry'))); bt.addEventListener('click', retry); wz.appendChild(bt); X4.fx.pressable(bt, { radius: 17 }); }
+      bodyEl.appendChild(wz); return;
+    }
     message(I.t('hub.err'), retry);
   }
 
@@ -257,7 +285,7 @@
   }
   function claimDaily() {
     api('POST', '/api/c/daily', {}).then(function (r) {
-      if (r.status !== 200 || !r.json) return X4.toast(I.t('hub.err'));
+      if (r.status !== 200 || !r.json) return X4.toast(errText(r));
       if (r.json.me) setMe(r.json.me);
       if (r.json.claimed) return X4.toast(I.t('hub.claimed'));
       var aw = r.json.award, msg = fmt(I.t('hub.dailyOk'), { n: aw.added });
@@ -407,7 +435,7 @@
         if (r.status === 200 && r.json) {
           counts = {}; (r.json.counts || []).forEach(function (c) { counts[c.emoji] = c.n; }); mine = r.json.mine || '';
           paint(); if (r.json.award) gotAward(r.json.award);
-        } else { counts = pc; mine = pm; paint(); if (!(r.json && r.json.ban)) X4.toast(I.t(r.json && r.json.error === 'off' ? 'hub.off' : 'hub.err')); }
+        } else { counts = pc; mine = pm; paint(); if (!(r.json && r.json.ban)) X4.toast(r.json && r.json.error === 'off' ? I.t('hub.off') : errText(r)); }
       });
     }
     paint();
@@ -466,7 +494,7 @@
       if (!before) { clear(list); var sp = h('div', 'lk-note'); sp.appendChild(h('i', 'lk-spin')); list.appendChild(sp); }
       api('GET', '/api/c/comments?page=' + encodeURIComponent(p.id) + (before ? '&before=' + before : '')).then(function (r) {
         loading = false;
-        if (r.status !== 200 || !r.json) { clear(list); list.appendChild(h('div', 'lk-note', I.t('hub.err'))); return; }
+        if (r.status !== 200 || !r.json) { clear(list); list.appendChild(h('div', 'lk-note', errText(r))); return; }
         items = before ? items.concat(r.json.items || []) : (r.json.items || []); more = !!r.json.more; loaded = true;
         paintItems(list);
       });
@@ -494,7 +522,7 @@
         }
         var e = r.json && r.json.error;
         if (r.json && r.json.ban) return;
-        X4.toast(I.t(e === 'slow_down' ? 'hub.slow' : e === 'limit' ? 'hub.limit' : e === 'too short' ? 'hub.short' : e === 'off' ? 'hub.off' : 'hub.err'));
+        X4.toast(e === 'slow_down' ? I.t('hub.slow') : e === 'limit' ? I.t('hub.limit') : e === 'too short' ? I.t('hub.short') : e === 'off' ? I.t('hub.off') : errText(r));
       });
     });
     return box;
@@ -555,7 +583,7 @@
     meBusy = true;
     api('POST', '/api/c/profile', { name: v }).then(function (r) {
       meBusy = false;
-      if (r.status === 200 && r.json) { me = Object.assign({}, me, { name: r.json.name }); X4.toast(I.t('hub.saved')); } else X4.toast(I.t('hub.err'));
+      if (r.status === 200 && r.json) { me = Object.assign({}, me, { name: r.json.name }); X4.toast(I.t('hub.saved')); } else X4.toast(errText(r));
     });
   }
 
@@ -600,7 +628,7 @@
     ptsBtn = X4.$('#hub-pts'); ptsN = X4.$('#hub-pts-n'); ptsGoal = X4.$('#hub-pts-g'); fxBtn = X4.$('#hub-fx');
     meModal = X4.$('#hub-me'); mePanel = X4.$('.panel', meModal);
     X4.fx.pressable(X4.$('#hm-contact'), { radius: 17 });
-    if (X4.hubAcct) X4.hubAcct.init({ api: api, setMe: setMe, getMe: function () { return me; }, getSettings: function () { return settings; }, fxOn: fxOn });
+    if (X4.hubAcct) X4.hubAcct.init({ api: api, errText: errText, setMe: setMe, getMe: function () { return me; }, getSettings: function () { return settings; }, fxOn: fxOn });
     ptsBtn.addEventListener('click', function () { X4.native.haptic(); openMe(); });
     fxBtn.addEventListener('click', toggleFx);
     X4.$('#hm-close').addEventListener('click', closeMe);

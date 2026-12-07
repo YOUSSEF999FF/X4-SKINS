@@ -171,7 +171,7 @@
   function note(text, cls) { clear(bodyEl); bodyEl.appendChild(h('p', 'hs-p ' + (cls || ''), text)); }
   function fail(r, retry) {
     clear(bodyEl);
-    bodyEl.appendChild(h('p', 'hs-p', r.status === 0 ? I.t('hub.only') : I.t('hub.err')));
+    bodyEl.appendChild(h('p', 'hs-p', r.status === 0 ? I.t('hub.only') : (C.errText ? C.errText(r) : I.t('hub.err'))));
     if (r.status !== 0) { var b = btn('btn-ghost', I.t('net.retry'), retry); bodyEl.appendChild(b); }
   }
   /* "link your account first" with a button that goes to the LINK screen */

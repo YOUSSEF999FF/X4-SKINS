@@ -61,6 +61,8 @@
     cv.style.cssText = 'position:absolute;left:' + (-pad) + 'px;top:' + (-pad) + 'px;pointer-events:none;z-index:3;';
     host.appendChild(cv);
     var ctx = cv.getContext('2d'), dpr = X4.perf.dpr, w = 0, h = 0, base = [], alive = true, still = false;
+    var md = host.closest ? host.closest('.modal') : null;      // a dialog under another dialog does not need to move (nobody can watch it)
+    function stale() { return host.offsetWidth + pad * 2 !== w || host.offsetHeight + pad * 2 !== h; }
 
     function size() {
       w = host.offsetWidth + pad * 2; h = host.offsetHeight + pad * 2;
@@ -84,7 +86,7 @@
     }
 
     function draw() {
-      if (host.offsetWidth + pad * 2 !== w || host.offsetHeight + pad * 2 !== h) size();
+      if (stale()) size();
       ctx.clearRect(0, 0, w, h);
       var t = performance.now() / 1000;
       var flick = X4.perf.min ? 0.9 : 0.78 + 0.22 * Math.sin(t * 23) * Math.sin(t * 7.3);
@@ -101,13 +103,21 @@
     }
     var iv = setInterval(function () {
       if (!alive) return;
-      if (X4.perf.min) { if (!still) { still = true; if (host.isConnected) draw(); } return; }   // lightest tier: one still picture, no animation
-      if (!document.hidden && host.isConnected && host.getClientRects().length) draw();
+      if (X4.perf.min) {                               // lightest tier: a still picture, no animation — redrawn only when the dialog changes size
+        if ((!still || stale()) && host.isConnected) { still = true; draw(); }
+        return;
+      }
+      if (!document.hidden && host.isConnected && host.getClientRects().length && !(md && md.__x4cov)) draw();
     }, 1000 / fps);
     draw();
+    /* the dialog grows or shrinks (a screen that loads its content after it opened): the border follows at once, in every tier */
+    var ro = null;
+    if (typeof ResizeObserver === 'function') {
+      try { ro = new ResizeObserver(function () { if (alive && host.isConnected && stale()) draw(); }); ro.observe(host); } catch (e) { ro = null; }
+    }
     return {
-      stop: function () { alive = false; clearInterval(iv); if (cv.parentNode) cv.parentNode.removeChild(cv); },
-      resize: size
+      stop: function () { alive = false; clearInterval(iv); if (ro) { try { ro.disconnect(); } catch (e) {} ro = null; } if (cv.parentNode) cv.parentNode.removeChild(cv); },
+      resize: function () { size(); draw(); }
     };
   }
 
@@ -263,14 +273,37 @@
   function hitRefresh() { if (X4.hit) X4.hit.refresh(); }
 
   /* a dialog on top makes the page behind it rest (the background redraws slowly or not at all while it is covered) */
-  function modalOn(modal) { if (!modal.__x4open) { modal.__x4open = true; X4.perf.modal(1); } }
-  function modalOff(modal) { if (modal.__x4open) { modal.__x4open = false; X4.perf.modal(-1); } }
+  function modalOn(modal) { if (!modal.__x4open) { modal.__x4open = true; stack.push(modal); restack(); X4.perf.modal(1); } }
+  function modalOff(modal) {
+    if (modal.__x4open) {
+      modal.__x4open = false;
+      var i = stack.indexOf(modal); if (i >= 0) stack.splice(i, 1);
+      modal.__x4cov = false; modal.__x4closing = false; modal.classList.remove('covered');
+      restack(); X4.perf.modal(-1);
+    }
+  }
+
+  /* Dialogs on top of dialogs (the points dialog under the invite / reward dialog). Only the one on top is watched, so the ones under it
+     (1) stop redrawing their lightning border at once, and (2) once the top dialog has finished fading in, drop their own full-screen blur
+     (the top dialog's blur already blurs everything below it, so nothing visible changes). Both come back the moment they are on top again. */
+  var stack = [], covTimer = 0;
+  function zOf(m) { try { return parseInt(getComputedStyle(m).zIndex, 10) || 0; } catch (e) { return 0; } }
+  function restack() {
+    var top = null, tz = -1, i, m;
+    for (i = 0; i < stack.length; i++) {                              // the one on top: highest z-index, the later one on a tie; a dialog that is already leaving does not count
+      m = stack[i]; if (m.__x4closing || !m.classList.contains('open')) continue;
+      var z = zOf(m); if (z >= tz) { tz = z; top = m; }
+    }
+    for (i = 0; i < stack.length; i++) { m = stack[i]; var under = !!top && m !== top && !m.__x4closing; m.__x4cov = under; if (!under) m.classList.remove('covered'); }
+    clearTimeout(covTimer);
+    if (stack.length > 1) covTimer = setTimeout(function () { for (var j = 0; j < stack.length; j++) if (stack[j].__x4cov) stack[j].classList.add('covered'); }, 560);
+  }
 
   function dialogIn(modal, panel) {
     modal.classList.add('open');
     modal.classList.add('in');
     modalOn(modal);
-    X4.perf.pulse(1300);
+    X4.perf.pulse(1300); if (X4.perf.settle) X4.perf.settle(1500);
     hitRefresh();
     if (X4.perf.lite) return Promise.resolve();        // LITE: appears instantly
     var a = panel.animate([
@@ -287,16 +320,17 @@
   function dialogOut(modal, panel, o) {
     o = o || {};
     if (X4.perf.lite) {                                // LITE: disappears instantly
-      modal.classList.remove('in'); modal.classList.remove('open'); hitRefresh();
+      modal.classList.remove('in'); modal.classList.remove('open'); modalOff(modal); hitRefresh();
       return Promise.resolve();
     }
-    X4.perf.pulse(800);
+    X4.perf.pulse(800); if (X4.perf.settle) X4.perf.settle(700);
     var a = panel.animate([
       { transform: 'perspective(900px) translateZ(0) scale(1)', opacity: 1, filter: 'blur(0) brightness(1)' },
       { transform: 'perspective(900px) translateZ(60px) scale(1.04)', opacity: 1, filter: 'blur(0) brightness(1.8)', offset: 0.3 },
       { transform: 'perspective(900px) translateZ(-300px) rotateX(-14deg) scale(.7)', opacity: 0, filter: 'blur(12px) brightness(2.4)' }
     ], { duration: o.fast ? 260 : 440, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' });
     modal.classList.remove('in');
+    modal.__x4closing = true; restack();               // the dialog below is on top again from now on: its border moves, its blur comes back while this one fades
     return a.finished.catch(function () {}).then(function () {
       modal.classList.remove('open');
       modalOff(modal);

@@ -161,6 +161,7 @@ html.modal-open .actions .x4ring b { animation-play-state: paused; }
 #netdlg { z-index: 1000; }
 .modal-backdrop { position: fixed; inset: 0; opacity: 0; transition: opacity .45s ease; background: radial-gradient(80% 60% at 50% 45%, rgba(10, 30, 80, .42), rgba(1, 3, 10, .84)); backdrop-filter: blur(12px) saturate(1.3); -webkit-backdrop-filter: blur(12px) saturate(1.3); }
 .modal.in .modal-backdrop { opacity: 1; }
+.modal.covered .modal-backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; }     /* a dialog under another dialog: the top one's blur already covers it (fx.js) */
 
 .panel { position: relative; width: min(100%, 364px); margin: auto; border-radius: 26px; will-change: transform, opacity; }
 .panel-glass { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none;

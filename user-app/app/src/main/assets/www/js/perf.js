@@ -9,9 +9,9 @@
   'use strict';
   var X4 = (window.X4 = window.X4 || {});
   var P = X4.perf, root = document.documentElement;
-  if (P.lite) { P.tier = 0; P.min = true; P.bgScale = 1; P.pulse = P.modal = function () {}; P.on = function () {}; return; }
+  if (P.lite) { P.tier = 0; P.min = true; P.bgScale = 1; P.pulse = P.modal = P.settle = function () {}; P.on = function () {}; return; }
 
-  var KEY = 'x4_perf_tier_v2';
+  var KEY = 'x4_perf_tier_v3';                              // v3: phones that an old build had stepped down by mistake (see settle) start fresh
   function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* private mode etc. */ } }
 
@@ -36,7 +36,7 @@
 
   /* ---------------------------------------------------------------- frame-rate watchdog
      Runs only while something is animating (pulse). Looks at how long real frames take. */
-  var until = 0, running = false, last = 0, win = [], born = 0, lastChange = 0, strikes = 0, strikeAt = 0;
+  var until = 0, running = false, last = 0, win = [], born = 0, lastChange = 0, strikes = 0, strikeAt = 0, settleUntil = 0;
   var THR = { 2: 25, 1: 31 };                               // median ms/frame that is "too slow" at each tier (≈ 40 fps / 32 fps)
 
   function down(why) {
@@ -53,7 +53,7 @@
     if (!born) born = now;
     if (last && !document.hidden) {
       var dt = now - last;
-      if (dt < 250 && now - born > 900 && now - lastChange > 2200) {           // skip start-up jank + settle time after a change
+      if (dt < 250 && now - born > 900 && now - lastChange > 2200 && now > settleUntil) {   // skip start-up jank, settle time after a change, and dialogs sliding in/out
         win.push(dt); if (win.length > 40) win.shift();
         if (win.length === 40 && P.tier > 0 && P.watch !== false && !window.__X4_NO_WATCH) {
           /* the MEDIAN frame time: one-off hitches (a decode, a GC pause, a screenshot) must not demote a healthy phone */
@@ -77,6 +77,9 @@
     if (n > until) until = n;
     if (!running) { running = true; last = 0; requestAnimationFrame(tick); }
   };
+  /* a dialog flying in/out is a one-second burst of blur and big layers: it says nothing about how the phone copes with the screen itself.
+     Frames during it are not counted, and the measuring window starts again afterwards. */
+  P.settle = function (ms) { var n = performance.now() + (ms || 1200); if (n > settleUntil) settleUntil = n; win = []; };
   P.setTier = function (t) { apply(t); emit('tier'); };      // for tests / future settings
 
   /* ---------------------------------------------------------------- dialogs open? (the page behind them can rest) */
