@@ -171,7 +171,7 @@
     if (boost) for (var j = 0; j < 7; j++) bolts.push(arcBolt(Math.random() * Math.PI * 2, 0.3 + Math.random() * 0.6, 14));
     bolts.forEach(function (b) {
       X4.fx.glowPts(ctx, b, '110,200,255', 0.8 * flick, 2.4);
-      ctx.strokeStyle = 'rgba(240,250,255,' + flick + ')'; ctx.lineWidth = 1; X4.fx.strokePts(ctx, b);
+      ctx.strokeStyle = 'rgba(' + X4.thS('240,250,255') + ',' + flick + ')'; ctx.lineWidth = 1; X4.fx.strokePts(ctx, b);
     });
     /* sparks leaping off the head of the ring (or all around it while celebrating) */
     var sparks = boost ? 6 : 2;
@@ -179,7 +179,7 @@
       var a = boost ? Math.random() * Math.PI * 2 : head + (Math.random() - 0.5) * 0.18;
       var x0 = c + Math.cos(a) * R, y0 = c + Math.sin(a) * R, L = 10 + Math.random() * 20, dir = Math.random() < 0.7 ? 1 : -0.5;
       var pts = X4.fx.bolt(x0, y0, x0 + Math.cos(a) * L * dir, y0 + Math.sin(a) * L * dir, 8, 3);
-      ctx.strokeStyle = 'rgba(190,235,255,0.95)'; ctx.lineWidth = 1.3; X4.fx.strokePts(ctx, pts);
+      ctx.strokeStyle = 'rgba(' + X4.thS('190,235,255') + ',0.95)'; ctx.lineWidth = 1.3; X4.fx.strokePts(ctx, pts);
     }
     ctx.globalCompositeOperation = 'source-over';
   }

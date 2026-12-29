@@ -28,6 +28,7 @@
   /* Glow without shadowBlur (a Gaussian blur per stroke is what made the neon lines expensive):
      the current path is stroked 3 times — wide faint, medium, thin bright — which reads as the same glow. */
   function glowStrokes(ctx, rgb, a, w) {
+    rgb = X4.thS ? X4.thS(rgb) : rgb;                 // blue → the colour of the current wallpaper theme
     if (!X4.perf.low) { ctx.lineWidth = w * 3.6; ctx.strokeStyle = 'rgba(' + rgb + ',' + (a * 0.13).toFixed(3) + ')'; ctx.stroke(); }
     ctx.lineWidth = w * 1.9; ctx.strokeStyle = 'rgba(' + rgb + ',' + (a * 0.3).toFixed(3) + ')'; ctx.stroke();
     ctx.lineWidth = w; ctx.strokeStyle = 'rgba(' + rgb + ',' + a.toFixed(3) + ')'; ctx.stroke();
@@ -179,7 +180,7 @@
         ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         for (var b = 0; b < bolts.length; b++) {
           glowPts(ctx, bolts[b], '120,205,255', 0.9 * (1 - u), 2.4);
-          ctx.strokeStyle = 'rgba(235,248,255,' + (1 - u) + ')'; ctx.lineWidth = 1; strokePts(ctx, bolts[b]);
+          ctx.strokeStyle = 'rgba(' + X4.thS('235,248,255') + ',' + (1 - u) + ')'; ctx.lineWidth = 1; strokePts(ctx, bolts[b]);
         }
         ctx.globalCompositeOperation = 'source-over';
         X4.perf.pulse(120);
@@ -255,7 +256,7 @@
         ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         for (var i = 0; i < bolts.length; i++) {
           glowPts(ctx, bolts[i], '110,200,255', 0.85 * amp, 2.6);
-          ctx.strokeStyle = 'rgba(240,250,255,' + amp + ')'; ctx.lineWidth = 1.1; strokePts(ctx, bolts[i]);
+          ctx.strokeStyle = 'rgba(' + X4.thS('240,250,255') + ',' + amp + ')'; ctx.lineWidth = 1.1; strokePts(ctx, bolts[i]);
         }
         ctx.globalCompositeOperation = 'source-over';
         X4.perf.pulse(120);

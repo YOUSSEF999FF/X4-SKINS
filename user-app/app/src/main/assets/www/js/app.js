@@ -10,55 +10,19 @@
   var netVisible = false, netWant = false, netBusy = false, retrying = false, netLb = null, netModal, netPanel, netStatus, netRetry, statusTimer = 0;
   var homeBg;
 
-  /* ---------------------------------------------------------------- home background: video if present, else animated neon */
+  /* ---------------------------------------------------------------- home background: the wallpaper is behind every page (theme.js);
+     if a video file (assets/bg.mp4) is bundled it plays on top of it on the home page. No canvas, nothing drawn per frame. */
   function makeHomeBg() {
-    if (X4.perf.lite) return { setActive: function () {}, refresh: function () {} };   // LITE: plain static background (CSS), no video / canvas
-    var P = X4.perf;
-    var v = X4.$('#bg-video'), c = X4.$('#bg-canvas'), g = c.getContext('2d');
-    var videoOK = false, active = false, raf = 0, last = 0, W = 0, H = 0, S = 1, drawn = false;
-
-    function size() {
-      S = P.bgScale;                                     // the background is soft: draw it smaller, the browser stretches it
-      W = c.clientWidth; H = c.clientHeight;
-      c.width = Math.max(1, Math.round(W * S)); c.height = Math.max(1, Math.round(H * S));
-      g.setTransform(c.width / W, 0, 0, c.height / H, 0, 0);
-      drawn = false;
-    }
-    function paint(now) {
-      P.pulse(250);
-      X4.bgfx.draw(g, W, H, now / 1000, { density: 0.9, glow: 0.55, cx: W / 2, cy: H * 0.42, scale: S });
-      drawn = true;
-    }
-    /* how often the background is redrawn: full speed 30 fps; while a dialog sits on top of it (it is dimmed + blurred
-       there anyway) 12 fps; on a struggling phone 20 fps / frozen behind dialogs / one still picture */
-    function interval() {
-      if (P.min) return 0;
-      if (P.modals > 0) return P.low ? 0 : 80;
-      return P.low ? 50 : 33;
-    }
-    function loop(now) {
-      var iv = interval();
-      if (iv === 0) {                                    // still picture: paint once, then stop the loop completely
-        if (!drawn) paint(now);
-        raf = 0; return;
-      }
-      raf = requestAnimationFrame(loop);
-      if (now - last < iv - 2) return;
-      last = now;
-      paint(now);
-    }
+    if (X4.perf.lite) return { setActive: function () {}, refresh: function () {} };   // LITE: the still wallpaper only
+    var v = X4.$('#bg-video'), videoOK = false, active = false;
     function refresh() {
-      cancelAnimationFrame(raf); raf = 0;
-      if (!active || document.hidden) { try { v.pause(); } catch (e) {} return; }
-      if (videoOK) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
-      else { if (c.width <= 1 || S !== P.bgScale) size(); raf = requestAnimationFrame(loop); }
+      if (!active || document.hidden || !videoOK) { try { v.pause(); } catch (e) {} return; }
+      var p = v.play(); if (p && p.catch) p.catch(function () {});
     }
-    v.addEventListener('canplay', function () { videoOK = true; v.classList.add('ready'); c.classList.add('hide'); refresh(); });
-    v.addEventListener('error', function () { videoOK = false; v.classList.remove('ready'); c.classList.remove('hide'); refresh(); });
-    window.addEventListener('resize', function () { if (active && !videoOK) { size(); refresh(); } });
+    v.addEventListener('canplay', function () { videoOK = true; v.classList.add('ready'); refresh(); });
+    v.addEventListener('error', function () { videoOK = false; v.classList.remove('ready'); refresh(); });
     document.addEventListener('visibilitychange', refresh);
-    P.on(function (what) { if (active && !videoOK) { if (what === 'tier') S = 0; refresh(); } });   // tier or dialog state changed → pick the new rate / size
-    v.src = 'assets/bg.mp4';                              // a missing file simply triggers the animated fallback
+    v.src = 'assets/bg.mp4';                              // a missing file just means "no video": the wallpaper shows
     return { setActive: function (a) { active = a; refresh(); }, refresh: refresh };
   }
 
@@ -142,8 +106,7 @@
   function maybeProceed() {
     if (proceeded || !introDone || !X4.net.isOnline()) return;
     proceeded = true;
-    X4.$('#intro-skip').classList.remove('show');
-    var p = X4.router.go('home', { kind: 'fade' });
+    var p = Promise.all([X4.router.go('home', { kind: 'fade' }), X4.intro.rise()]);       // the name flies up while the home page fades in
     homeBg.setActive(true);
     p.then(function () {
       X4.intro.stop();
@@ -198,7 +161,9 @@
     X4.fx.pressable(netRetry, { radius: 17 });
     netRetry.addEventListener('click', onRetry);
 
-    X4.$('#intro-skip').addEventListener('click', function () { X4.intro.skip(); });
+    /* the name belongs to the home page: while another page is open the top bar is that page's */
+    function brandFor(e) { X4.$('#brand').classList.toggle('gone', e.to !== 'home' && e.to !== 'intro'); }
+    X4.router.on('start', brandFor); X4.router.on('change', brandFor);
     X4.$$('[data-back]').forEach(function (b) { b.addEventListener('click', back); });
 
     var radii = { 'btn-start': 27, 'btn-explain': 22, 'btn-site': 20, 'btn-info': 23 };
@@ -216,8 +181,9 @@
     X4.update.load();                                     // download update.json while the intro plays
 
     var seen = X4.store.get('x4_seen') === '1';
+    X4.theme.load();                                      // the admin's wallpaper / colours (data/theme.json), while the opening plays
     X4.intro.start({
-      startAt: seen ? 2.6 : 0,                            // repeat launches skip the first pop
+      seen: seen,                                         // repeat launches have a shorter opening
       onDone: function () { introDone = true; X4.store.set('x4_seen', '1'); maybeProceed(); }
     });
   }

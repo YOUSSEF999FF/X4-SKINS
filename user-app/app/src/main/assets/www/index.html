@@ -8,36 +8,32 @@
 <link rel="stylesheet" href="css/app.css">
 <script src="edition.js"></script>
 <script src="app-config.js"></script>
+<script src="js/theme-colors.js"></script>
+<script src="js/theme.js"></script>
 </head>
 <body>
 <div id="app">
 
-  <!-- ============================== PAGE 1 : cinematic intro ============================== -->
-  <section id="screen-intro" class="screen active" aria-label="X4 SKINS 18 MAX">
-    <canvas id="intro-bg"></canvas>
-    <canvas id="intro-fx"></canvas>
-    <div id="intro-logo-pos">
-      <div id="intro-logo" aria-hidden="true">
-        <span class="l-back">X4 SKINS</span>
-        <span class="l-front">X4 SKINS</span>
-        <span class="l-shine">X4 SKINS</span>
-      </div>
-    </div>
-    <div id="intro-flash"></div>
-    <div id="intro-fade"></div>
-    <button id="intro-skip" class="skip" type="button"><span data-i18n="skip">Skip</span></button>
-  </section>
+  <!-- ============================== wallpaper: ONE picture behind every page (theme.js bakes + tints it) ============================== -->
+  <div id="wall" aria-hidden="true"></div>
+  <div id="wall2" aria-hidden="true"></div>
+  <div id="wall-shade" aria-hidden="true"></div>
+  <script>window.X4.theme.mount();</script>
+
+  <!-- the name: big in the middle during the opening, then it flies up and stays as the top bar (intro.js) -->
+  <div id="brand" class="hero" aria-hidden="true">
+    <div class="brand-top">X4 SKINS</div>
+    <i class="brand-rule"></i>
+    <div class="brand-pill">18 MAX</div>
+  </div>
+
+  <!-- ============================== PAGE 1 : opening (the name + internet check; drawn by #brand) ============================== -->
+  <section id="screen-intro" class="screen active" aria-label="X4 SKINS 18 MAX"></section>
 
   <!-- ============================== PAGE 2 : home (video background) ============================== -->
   <section id="screen-home" class="screen" aria-label="Home">
     <video id="bg-video" muted loop playsinline preload="auto" disablepictureinpicture></video>
-    <canvas id="bg-canvas"></canvas>
     <div class="home-shade"></div>
-
-    <div class="home-brand" aria-hidden="true">
-      <div class="brand-top">X4 SKINS</div>
-      <div class="brand-pill">18 MAX</div>
-    </div>
 
     <div id="main-actions" class="actions">
       <button id="btn-start" class="btn-main b-start" type="button" data-go="start">
@@ -194,7 +190,7 @@
         <h2 id="dl-title"></h2>
         <div class="dl-ring" id="dl-ring">
           <svg viewBox="0 0 200 200" aria-hidden="true">
-            <defs><linearGradient id="dl-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6f8ff"/><stop offset=".5" stop-color="#4db8ff"/><stop offset="1" stop-color="#1a6dff"/></linearGradient></defs>
+            <defs><linearGradient id="dl-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:rgb(var(--k230-248-255,230,248,255))"/><stop offset=".5" style="stop-color:rgb(var(--k77-184-255,77,184,255))"/><stop offset="1" style="stop-color:rgb(var(--k26-109-255,26,109,255))"/></linearGradient></defs>
             <circle class="dl-track" cx="100" cy="100" r="82"/>
             <g class="dl-spin" id="dl-spin"><circle class="dl-prog" id="dl-prog" cx="100" cy="100" r="82" transform="rotate(-90 100 100)"/></g>
           </svg>
@@ -301,7 +297,6 @@
 <script src="js/i18n.js"></script>
 <script src="js/config.js"></script>
 <script src="js/net.js"></script>
-<script src="js/bgfx.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/glyphs.js"></script>
 <script src="js/emblem.js"></script>

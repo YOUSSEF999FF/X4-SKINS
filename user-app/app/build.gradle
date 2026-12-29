@@ -1,5 +1,51 @@
+import javax.imageio.ImageIO
+
 plugins {
     id 'com.android.application'
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// OPTIONAL custom launcher icon (made from the admin app: "Appearance" page).
+//   data/icon/icon.png        432x432 PNG, transparent, the symbol inside the middle 66 % (the admin app prepares it)
+//   data/icon/icon-lite.png   same for the LITE edition (optional; without it LITE uses icon.png)
+//   data/icon/icon.json       {"bg":"#RRGGBB"}  the plain colour behind the symbol (optional, default #02040B)
+// No data/icon/icon.png (or a file that is not a square PNG of at least 192 px) = NOTHING changes, the built-in icon is used.
+// An installed app can never change its own launcher icon: the new icon appears with the next build + install.
+// ---------------------------------------------------------------------------------------------------------------------
+def customIcon = [:]            // edition -> generated res folder
+try {
+    def iconSrc = new File(rootDir, '../data/icon')
+    def iconBg = '#02040B'
+    def cfg = new File(iconSrc, 'icon.json')
+    if (cfg.isFile()) {
+        try {
+            def m = new groovy.json.JsonSlurper().parse(cfg)
+            if (m instanceof Map && (m.bg ==~ /#[0-9A-Fa-f]{6}/)) iconBg = m.bg
+        } catch (Exception ignored) { }
+    }
+    ['full': 'icon.png', 'lite': 'icon-lite.png'].each { ed, name ->
+        def png = new File(iconSrc, name)
+        if (!png.isFile() && ed == 'lite') png = new File(iconSrc, 'icon.png')       // LITE falls back to the normal picture
+        if (!png.isFile() || png.length() > 3L * 1024 * 1024) return
+        def img = ImageIO.read(png)
+        if (img == null || img.width != img.height || img.width < 192) {
+            logger.warn("custom icon ${png.name} ignored: it must be a square PNG of at least 192 px")
+            return
+        }
+        def res = new File(layout.buildDirectory.get().asFile, "generated/customIcon/${ed}/res")
+        new File(res, 'drawable-nodpi').mkdirs()
+        new File(res, 'drawable').mkdirs()
+        new File(res, 'drawable-nodpi/ic_custom_icon.png').bytes = png.bytes
+        new File(res, 'drawable/ic_launcher_foreground.xml').text =
+            '<?xml version="1.0" encoding="utf-8"?>\n<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/ic_custom_icon" android:gravity="fill" />\n'
+        new File(res, 'drawable/ic_launcher_background.xml').text =
+            '<?xml version="1.0" encoding="utf-8"?>\n<color xmlns:android="http://schemas.android.com/apk/res/android" android:color="' + iconBg.toUpperCase() + '" />\n'
+        customIcon[ed] = res
+        logger.lifecycle("custom launcher icon for ${ed}: ${png.name} (${img.width}px), background ${iconBg}")
+    }
+} catch (Throwable t) {
+    logger.warn("custom launcher icon skipped: ${t.message}")
+    customIcon.clear()
 }
 
 // Values come from the GitHub Actions workflow (see .github/workflows/build-user-app.yml)
@@ -33,6 +79,12 @@ android {
             dimension 'edition'
             applicationIdSuffix '.lite'
         }
+    }
+
+    sourceSets {
+        // release variants outrank the flavour folders (src/lite has its own icon) and src/main
+        if (customIcon.full) { fullRelease.res.srcDir customIcon.full }
+        if (customIcon.lite) { liteRelease.res.srcDir customIcon.lite }
     }
 
     signingConfigs {

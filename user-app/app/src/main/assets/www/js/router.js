@@ -48,10 +48,8 @@
 
     /* opacity + transform only: those run on the GPU compositor. (The old version also blurred the two whole screens
        while they moved — the single most expensive thing in a page change, and nobody could see the difference.) */
-    if (o.kind === 'fade') {
-      an(from, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.08)' }], { duration: 750, easing: 'ease-in', fill: 'forwards' });
-      an(to, [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 950, delay: 300, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
-      fin.push(sweep(1100, 1));
+    if (o.kind === 'fade') {                             // opening → home: the opening screen is empty (the name is its own layer), the home page rises in
+      an(to, [{ opacity: 0, transform: 'translate3d(0,18px,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }], { duration: 700, delay: 260, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
     } else {
       an(from, [{ opacity: 1, transform: 'translateX(0) scale(1)' }, { opacity: 0, transform: 'translateX(' + (-14 * dir) + '%) scale(.93)' }],
         { duration: 480, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' });

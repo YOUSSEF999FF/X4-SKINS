@@ -4,19 +4,21 @@
 (function () {
   'use strict';
   var X4 = (window.X4 = window.X4 || {});
+  function K(r, g, b, a) { return 'rgb' + (a == null ? '' : 'a') + '(var(--k' + r + '-' + g + '-' + b + ',' + r + ',' + g + ',' + b + ')' + (a == null ? '' : ',' + a) + ')'; }   // theme-aware colour (theme.js)
+  var W = K(234, 248, 255), TAB = K(127, 208, 255);
 
   /* shapes live in a 100 x 120 box */
   var SHAPES = {
     shield: {
       path: 'M50 5 L90 17 V57 C90 85 71 104 50 115 C29 104 10 85 10 57 V17 Z',
       core: '<rect x="43" y="40" width="14" height="36" rx="4"/>',
-      tabs: '<rect x="44" y="1" width="12" height="9" rx="3" fill="#7fd0ff"/><rect x="44" y="110" width="12" height="9" rx="3" fill="#7fd0ff"/>'
+      tabs: '<rect x="44" y="1" width="12" height="9" rx="3" style="fill:' + TAB + '"/><rect x="44" y="110" width="12" height="9" rx="3" style="fill:' + TAB + '"/>'
     },
     max18: {
       path: 'M22 12 H78 L95 29 V91 L78 108 H22 L5 91 V29 Z',
       core: '<text x="50" y="68" text-anchor="middle" font-family="Archivo Black, Impact, sans-serif" font-size="44">18</text>' +
             '<text x="50" y="91" text-anchor="middle" font-family="Archivo Black, Impact, sans-serif" font-size="18" letter-spacing="3">MAX</text>',
-      tabs: '<rect x="40" y="5" width="20" height="5" rx="2.5" fill="#7fd0ff"/><rect x="40" y="110" width="20" height="5" rx="2.5" fill="#7fd0ff"/>'
+      tabs: '<rect x="40" y="5" width="20" height="5" rx="2.5" style="fill:' + TAB + '"/><rect x="40" y="110" width="20" height="5" rx="2.5" style="fill:' + TAB + '"/>'
     },
     /* plain shapes for logos / glyphs (k = how much the logo is scaled inside the shape) */
     badge:    { path: 'M50 5 L90 17 V57 C90 85 71 104 50 115 C29 104 10 85 10 57 V17 Z', core: '', tabs: '', k: 1 },
@@ -50,9 +52,9 @@
   function miniSvg(name, size) {
     var S = SHAPES[name] || SHAPES.shield;
     return '<svg viewBox="0 0 100 120" width="' + size + '" height="' + (size * 1.2) + '" aria-hidden="true">' +
-      '<defs><linearGradient id="mg-' + name + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8f8ff"/><stop offset=".5" stop-color="#58c0ff"/><stop offset="1" stop-color="#1a6dff"/></linearGradient></defs>' +
-      '<path d="' + S.path + '" fill="rgba(60,150,255,.18)" stroke="url(#mg-' + name + ')" stroke-width="5" stroke-linejoin="round"/>' +
-      '<g fill="#eaf8ff">' + S.core + '</g></svg>';
+      '<defs><linearGradient id="mg-' + name + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:' + K(232, 248, 255) + '"/><stop offset=".5" style="stop-color:' + K(88, 192, 255) + '"/><stop offset="1" style="stop-color:' + K(26, 109, 255) + '"/></linearGradient></defs>' +
+      '<path d="' + S.path + '" style="fill:' + K(60, 150, 255, .18) + '" stroke="url(#mg-' + name + ')" stroke-width="5" stroke-linejoin="round"/>' +
+      '<g style="fill:' + W + '">' + S.core + '</g></svg>';
   }
 
   function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
@@ -106,9 +108,9 @@
         glass = X4.$('.em-glass', L), rim = X4.$('.em-rim', L), core = X4.$('.em-core', L), sheen = X4.$('.em-sheen', L);
     var low = X4.perf.low, anims = [];
 
-    rim.innerHTML = '<defs><linearGradient id="emg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1fbff"/><stop offset=".45" stop-color="#5cc4ff"/><stop offset="1" stop-color="#1a6dff"/></linearGradient></defs>' +
+    rim.innerHTML = '<defs><linearGradient id="emg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:' + K(241, 251, 255) + '"/><stop offset=".45" style="stop-color:' + K(92, 196, 255) + '"/><stop offset="1" style="stop-color:' + K(26, 109, 255) + '"/></linearGradient></defs>' +
       '<path d="' + S.path + '" fill="none" stroke="url(#emg)" stroke-width="3.6" stroke-linejoin="round"/>' + S.tabs;
-    core.innerHTML = '<svg viewBox="0 0 100 120"><g fill="#eaf8ff">' + S.core + '</g></svg>';
+    core.innerHTML = '<svg viewBox="0 0 100 120"><g style="fill:' + W + '">' + S.core + '</g></svg>';
     glass.style.clipPath = 'url(#clip-' + S.key + ')';
     glass.style.webkitClipPath = glass.style.clipPath;
 
