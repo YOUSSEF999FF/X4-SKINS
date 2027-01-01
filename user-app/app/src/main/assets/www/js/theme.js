@@ -15,7 +15,8 @@
   var X4 = (window.X4 = window.X4 || {});
 
   var ALGO = 4;                                   // bump when the maths below changes: every phone re-bakes once
-  var KEY = 'x4_theme_v1';
+  var KEY = window.X4_THEME_KEY || 'x4_theme_v1';
+  var PREVIEW = !!window.__X4_PREVIEW;            // the admin app's preview frame: never cached, and every answer counts as "from GitHub"
   var BASE_H = 212;                               // the original neon blue; colours keep their distance from it
   var BW = 480, BH = 1040;                        // baked wallpaper size (phone portrait), CSS "cover" crops it
   var LO = 0.025, HI = 0.30;                      // the luminance range the wallpaper is fitted into (dark UI on top)
@@ -23,7 +24,7 @@
   var T = DEFAULT_T, memo = {}, curKey = 'default', mounted = false;
 
   function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
-  function lsSet(k, v) { try { window.localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function lsSet(k, v) { if (PREVIEW) return false; try { window.localStorage.setItem(k, v); return true; } catch (e) { return false; } }
   function lsDel(k) { try { window.localStorage.removeItem(k); } catch (e) {} }
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
 
@@ -150,7 +151,7 @@
     setTimeout(function () { wallA.style.backgroundImage = css; wallB.style.opacity = '0'; }, 700);
   }
 
-  function readCache() { try { var c = JSON.parse(lsGet(KEY) || 'null'); return c && c.a === ALGO && c.T && typeof c.w === 'string' ? c : null; } catch (e) { return null; } }
+  function readCache() { if (PREVIEW) return null; try { var c = JSON.parse(lsGet(KEY) || 'null'); return c && c.a === ALGO && c.T && typeof c.w === 'string' ? c : null; } catch (e) { return null; } }
 
   /* called inline right after the wallpaper <div>s so the first painted frame is already the right one */
   function mount() {
@@ -181,7 +182,7 @@
     var dim = typeof cfg.dim === 'number' && cfg.dim > 0 ? clamp(cfg.dim, 0.5, 1.8) : null;
     var key = [ALGO, wp, cfg.rev || 0, px, py, mode, accent, dim].join('|');
     if (!wp) {                                               // "use the bundled picture": only trusted when the answer really came from GitHub
-      if (src !== 'remote') return Promise.resolve(curKey);
+      if (src !== 'remote' && !PREVIEW) return Promise.resolve(curKey);
       var t0 = (mode === 'custom' && accentOf(accent)) || null, k0 = t0 ? ['accent', ALGO, accent].join('|') : 'default';
       if (k0 === curKey) return Promise.resolve(curKey);
       curKey = k0; applyT(t0 || DEFAULT_T); show('', false);
@@ -191,7 +192,7 @@
     if (key === curKey) return Promise.resolve(curKey);
     var url = X4.config.asset(wp);
     if (!url) return Promise.resolve(null);
-    url += (url.indexOf('?') < 0 ? '?' : '&') + 'v=' + encodeURIComponent(String(cfg.rev || 0));
+    if (!/^(data|blob):/i.test(url)) url += (url.indexOf('?') < 0 ? '?' : '&') + 'v=' + encodeURIComponent(String(cfg.rev || 0));
     return new Promise(function (ok, no) {
       var im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async';
       im.onload = function () { ok(im); }; im.onerror = function () { no(new Error('wallpaper download')); }; im.src = url;

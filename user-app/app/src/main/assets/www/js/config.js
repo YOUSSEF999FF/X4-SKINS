@@ -35,7 +35,7 @@
       if (!j || typeof j !== 'object' || Array.isArray(j)) return false;
       if (j.wallpaper != null && (typeof j.wallpaper !== 'string' || j.wallpaper.length > 400)) return false;
       if (j.pos != null && !(Array.isArray(j.pos) && j.pos.length === 2 && isFinite(+j.pos[0]) && isFinite(+j.pos[1]))) return false;
-      if (j.accent != null && !/^#?[0-9a-f]{6}$/i.test(String(j.accent))) return false;
+      if (j.accent != null && j.accent !== '' && !/^#?[0-9a-f]{6}$/i.test(String(j.accent))) return false;      // "" = no manual colour
       return true;
     }
   };

@@ -8,7 +8,7 @@ plugins {
 // OPTIONAL custom launcher icon (made from the admin app: "Appearance" page).
 //   data/icon/icon.png        432x432 PNG, transparent, the symbol inside the middle 66 % (the admin app prepares it)
 //   data/icon/icon-lite.png   same for the LITE edition (optional; without it LITE uses icon.png)
-//   data/icon/icon.json       {"bg":"#RRGGBB"}  the plain colour behind the symbol (optional, default #02040B)
+//   data/theme.json -> icon.bg  (or data/icon/icon.json {"bg":"#RRGGBB"})  the plain colour behind the symbol (optional, default #02040B)
 // No data/icon/icon.png (or a file that is not a square PNG of at least 192 px) = NOTHING changes, the built-in icon is used.
 // An installed app can never change its own launcher icon: the new icon appears with the next build + install.
 // ---------------------------------------------------------------------------------------------------------------------
@@ -16,10 +16,12 @@ def customIcon = [:]            // edition -> generated res folder
 try {
     def iconSrc = new File(rootDir, '../data/icon')
     def iconBg = '#02040B'
-    def cfg = new File(iconSrc, 'icon.json')
-    if (cfg.isFile()) {
+    // colour behind the symbol: data/theme.json -> icon.bg (written by the admin app), or data/icon/icon.json -> bg
+    [new File(iconSrc, 'icon.json'), new File(rootDir, '../data/theme.json')].each { cfg ->
+        if (!cfg.isFile()) return
         try {
             def m = new groovy.json.JsonSlurper().parse(cfg)
+            if (cfg.name == 'theme.json') m = (m instanceof Map) ? m.icon : null
             if (m instanceof Map && (m.bg ==~ /#[0-9A-Fa-f]{6}/)) iconBg = m.bg
         } catch (Exception ignored) { }
     }
