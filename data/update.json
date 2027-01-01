@@ -1,5 +1,5 @@
 {
-  "latestVersion": "1.0.0",
+  "latestVersion": "1.10.0",
   "force": true,
   "title": {
     "ar": "تحديث جديد متاح",
@@ -27,5 +27,11 @@
       "pt": "Atualização agora do YouTube 📥"
     },
     "url": "https://youtube.com/@ahm_x_6?si=6I3MIZ6dQBMVFUFb"
+  },
+  "mode": "internal",
+  "dialog": true,
+  "apk": {
+    "url": "https://github.com/YOUSSEF999FF/X4-SKINS/releases/download/v1.9.0/X4-SKINS-18-MAX.apk",
+    "urlLite": "https://github.com/YOUSSEF999FF/X4-SKINS/releases/download/v1.9.0/X4-SKINS-18-MAX-LITE.apk"
   }
 }
