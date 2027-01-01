@@ -441,6 +441,48 @@ html.lite .lk-spin, html.lite .dl-spin.ind, html.lite .dl-chip .cg.ind { animati
 html.q1 .b-site, html.q0 .b-site { backdrop-filter: none; -webkit-backdrop-filter: none; background: linear-gradient(180deg, rgba(var(--k110-170-240,110,170,240),.32), rgba(var(--k40-90-190,40,90,190),.34) 55%, rgba(var(--k14-44-130,14,44,130),.5)); }
 html.lite .b-site { border: 1.5px solid rgba(var(--k150-215-255,150,215,255),.6); }
 
+
+/* ============================================================ "Check for updates" (update.js) — sits beside SITE in the same row */
+.act-row { display: flex; gap: 10px; width: min(82vw, 330px); direction: ltr; }
+.act-row .b-site { width: auto; flex: 0 0 36%; min-width: 0; letter-spacing: .14em; padding-left: .14em; gap: 8px; }
+.act-row .b-site .ico { width: 20px; height: 20px; }
+.b-upd { flex: 1 1 0; min-width: 0; height: 58px; border-radius: 20px; padding: 0 10px; gap: 8px; color: rgb(var(--k228-244-255,228,244,255));
+  background: linear-gradient(180deg, rgba(var(--k110-185-255,110,185,255),.3) 0%, rgba(var(--k40-115-240,40,115,240),.22) 52%, rgba(var(--k10-44-140,10,44,140),.44) 100%);
+  backdrop-filter: blur(16px) saturate(1.5); -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, .45), 0 0 22px rgba(var(--k60-150-255,60,150,255),.28), inset 0 1.2px 0 rgba(255, 255, 255, .45), inset 0 -10px 20px rgba(var(--k0-40-150,0,40,150),.4); }
+html.q1 .b-upd, html.q0 .b-upd { backdrop-filter: none; -webkit-backdrop-filter: none; background: linear-gradient(180deg, rgba(var(--k110-170-240,110,170,240),.3), rgba(var(--k40-90-190,40,90,190),.32) 55%, rgba(var(--k14-44-130,14,44,130),.5)); }
+html.lite .b-upd { border: 1.5px solid rgba(var(--k150-215-255,150,215,255),.6); }
+.upd-ico { position: relative; z-index: 2; flex: none; display: inline-flex; width: 20px; height: 20px; color: rgb(var(--k214-238-255,214,238,255)); filter: drop-shadow(0 0 6px rgba(var(--k160-225-255,160,225,255),.8)); }
+.upd-ico svg { width: 100%; height: 100%; }
+.upd-txt { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; text-align: center; line-height: 1.18; }
+.upd-t1 { font-size: 11.5px; font-weight: 800; letter-spacing: .01em; text-shadow: 0 0 12px rgba(var(--k160-225-255,160,225,255),.7); overflow-wrap: anywhere; }
+.upd-t2 { font-size: 11px; font-weight: 700; opacity: .9; font-variant-numeric: tabular-nums; }
+.upd-t2:empty { display: none; }
+.upd-bar { position: absolute; left: 14px; right: 14px; bottom: 6px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .16); overflow: hidden; opacity: 0; z-index: 2; pointer-events: none; }
+.upd-bar i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, rgb(var(--k110-205-255,110,205,255)), #fff); }
+.b-upd[data-state="downloading"] .upd-bar { opacity: 1; }
+.b-upd[data-state="checking"] .upd-ico svg { animation: spin2 .9s linear infinite; }
+.b-upd[data-state="error"] { background: linear-gradient(180deg, rgba(255, 120, 110, .34), rgba(200, 50, 60, .3) 55%, rgba(110, 10, 30, .5)); }
+.upd-glow, .upd-shine { position: absolute; pointer-events: none; opacity: 0; }
+.upd-glow { inset: -9px; border-radius: 28px; z-index: 0; background: radial-gradient(closest-side, rgba(255, 205, 100, .85), rgba(255, 150, 40, .38) 62%, rgba(255, 150, 40, 0) 100%); }
+.upd-shine { inset: 0; border-radius: inherit; overflow: hidden; z-index: 3; }
+.upd-shine::after { content: ''; position: absolute; top: -25%; bottom: -25%; left: 0; width: 38%; background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .8), rgba(255, 255, 255, 0)); transform: translateX(-160%) skewX(-20deg); }
+/* a new version is waiting (or already downloaded): warm gold + a flashing glow and a light sweep */
+.b-upd[data-state="available"], .b-upd[data-state="ready"] { color: #fff9ea;
+  background: linear-gradient(180deg, rgba(255, 222, 130, .44) 0%, rgba(255, 160, 50, .36) 55%, rgba(160, 70, 0, .52) 100%);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, .45), 0 0 26px rgba(255, 176, 60, .55), inset 0 1.2px 0 rgba(255, 255, 255, .7), inset 0 -10px 20px rgba(150, 60, 0, .4); }
+.b-upd[data-state="available"] .upd-ico, .b-upd[data-state="ready"] .upd-ico { color: #fff1c8; filter: drop-shadow(0 0 7px rgba(255, 200, 90, .95)); }
+.b-upd[data-state="available"] .upd-t1, .b-upd[data-state="ready"] .upd-t1 { text-shadow: 0 0 14px rgba(255, 190, 80, .95); }
+html:not(.lite) .b-upd[data-state="available"] .upd-glow, html:not(.lite) .b-upd[data-state="ready"] .upd-glow { animation: updglow 1.1s ease-in-out infinite; }
+html:not(.lite) .b-upd[data-state="available"] .upd-shine, html:not(.lite) .b-upd[data-state="ready"] .upd-shine { opacity: 1; }
+html:not(.lite) .b-upd[data-state="available"] .upd-shine::after, html:not(.lite) .b-upd[data-state="ready"] .upd-shine::after { animation: updshine 1.7s ease-in-out infinite; }
+@keyframes updglow { 0%, 100% { opacity: .12; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.04); } }
+@keyframes updshine { 0% { transform: translateX(-160%) skewX(-20deg); } 55%, 100% { transform: translateX(420%) skewX(-20deg); } }
+/* LITE: nothing moves, the waiting update is simply a clearly different (gold) button */
+html.lite .b-upd[data-state="available"], html.lite .b-upd[data-state="ready"] { border-color: rgba(255, 205, 100, .95); }
+html.lite .upd-glow, html.lite .upd-shine { display: none !important; }
+html.lite .b-upd[data-state="checking"] .upd-ico svg { animation: spin2 1.1s linear infinite !important; }
+
 #screen-hub .sub-head h1 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .16em; }
 .hub-tools { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; flex: none; }
 .hub-chip, .hub-fxbtn { height: 40px; border-radius: 14px; border: 1px solid rgba(var(--k150-210-255,150,210,255),.3); color: var(--ice); cursor: pointer;

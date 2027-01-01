@@ -166,10 +166,10 @@
     X4.router.on('start', brandFor); X4.router.on('change', brandFor);
     X4.$$('[data-back]').forEach(function (b) { b.addEventListener('click', back); });
 
-    var radii = { 'btn-start': 27, 'btn-explain': 22, 'btn-site': 20, 'btn-info': 23 };
+    var radii = { 'btn-start': 27, 'btn-explain': 22, 'btn-site': 20, 'btn-upd': 20, 'btn-info': 23 };
     X4.$$('.btn-main').forEach(function (b) {
       X4.fx.pressable(b, { radius: radii[b.id] || 22 });
-      b.addEventListener('click', function () { nav(b.getAttribute('data-go')); });
+      if (b.hasAttribute('data-go')) b.addEventListener('click', function () { nav(b.getAttribute('data-go')); });      // "Check for updates" has its own handler (update.js)
     });
 
     X4.net.on('change', function (ok) {

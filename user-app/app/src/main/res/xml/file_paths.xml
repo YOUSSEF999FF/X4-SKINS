@@ -2,4 +2,6 @@
 <paths>
     <!-- Download/AHM X APP on Android 8-9 -->
     <external-path name="downloads" path="Download/" />
+    <!-- the in-app update (Updater.java): the apk waits here, in the private cache, until the system installer takes it -->
+    <cache-path name="updates" path="updates/" />
 </paths>

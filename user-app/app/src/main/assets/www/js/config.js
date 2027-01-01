@@ -20,7 +20,11 @@
         typeof j.iter === 'number' && j.iter >= 1000 && j.iter <= 2000000;
     },
     update: function (j) {
-      return j && typeof j.latestVersion === 'string' && /^\d+(\.\d+){0,3}$/.test(j.latestVersion.trim());
+      if (!j || typeof j.latestVersion !== 'string' || !/^\d+(\.\d+){0,3}$/.test(j.latestVersion.trim())) return false;
+      if (j.mode != null && j.mode !== 'link' && j.mode !== 'internal') return false;            // "link" (default) = open the link outside, "internal" = download + install inside the app
+      if (j.dialog != null && typeof j.dialog !== 'boolean') return false;                        // false = no pop-up, only the glowing button
+      if (j.apk != null && (typeof j.apk !== 'object' || Array.isArray(j.apk))) return false;     // { url, urlLite } direct links of the two apk files (internal mode)
+      return true;
     },
     start: function (j) {
       return j && Array.isArray(j.items);
@@ -50,10 +54,11 @@
   }
 
   /* returns { data, source } where source is 'remote' | 'cache' | 'bundled', or null */
-  function load(name) {
+  function load(name, opts) {
     var ok = VALID[name] || function (j) { return !!j; };
     var cacheKey = 'x4_cfg_' + name;
-    var remote = base() ? base() + name + '.json?_=' + Math.floor(Date.now() / 60000) : null;
+    var stamp = opts && opts.fresh ? Date.now() : Math.floor(Date.now() / 60000);      // fresh = a new address every time (the "Check for updates" button)
+    var remote = base() ? base() + name + '.json?_=' + stamp : null;
 
     var step = remote
       ? fetchJson(remote).then(function (j) {

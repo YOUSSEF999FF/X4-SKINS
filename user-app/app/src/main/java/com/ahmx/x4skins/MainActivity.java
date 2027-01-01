@@ -21,6 +21,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.util.LruCache;
 import android.util.Log;
 import android.view.DisplayCutout;
@@ -100,6 +101,8 @@ public class MainActivity extends Activity {
     private Site site1, site2, activeSite, pendingSite;
     private String pendingLeave;
     private Downloader downloader;
+    private Updater updater;                   // the in-app update (Updater.java): private download + checks, then the system installer
+    private boolean awaitingInstallPerm;       // the "install unknown apps" settings page is open
     private final List<Downloader.Task> waitingForPermission = new ArrayList<>();
     private WebViewAssetLoader loader;
     private ConnectivityManager cm;
@@ -137,6 +140,7 @@ public class MainActivity extends Activity {
 
         CookieManager.getInstance().setAcceptCookie(true);
         downloader = new Downloader(this, this::emitDl);
+        updater = new Updater(this, this::emitUpd);
 
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
             WebView.setWebContentsDebuggingEnabled(true);
@@ -179,6 +183,10 @@ public class MainActivity extends Activity {
         web.onResume();
         if (activeSite != null) activeSite.wv.onResume();
         if (yt != null) yt.onResume();
+        if (awaitingInstallPerm && canInstallApks()) {                 // back from the settings page with the permission on: let the page continue the install
+            awaitingInstallPerm = false;
+            try { JSONObject o = new JSONObject(); o.put("t", "perm"); o.put("ok", true); emitUpd(o); } catch (Exception ignored) { }
+        }
         js("window.__native_onResume&&window.__native_onResume()");
     }
 
@@ -931,6 +939,44 @@ public class MainActivity extends Activity {
         js("window.__native_onDl&&window.__native_onDl(" + JSONObject.quote(o.toString()) + ")");
     }
 
+    // ------------------------------------------------------------------ in-app update
+
+    private void emitUpd(JSONObject o) {
+        js("window.__native_onUpd&&window.__native_onUpd(" + JSONObject.quote(o.toString()) + ")");
+    }
+
+    private boolean canInstallApks() {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.O || getPackageManager().canRequestPackageInstalls();
+    }
+
+    /** 0 = the system installer opened, 1 = "install unknown apps" is off for this app (its settings page opened), 2 = no (valid) file, 3 = failed. */
+    private int installUpdate() {
+        try {
+            File f = updater.file();
+            if (!f.isFile() || f.length() < 1024) return 2;              // (the file was already verified when it finished downloading)
+            if (!canInstallApks()) {
+                awaitingInstallPerm = true;
+                Intent s = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
+                s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                try {
+                    startActivity(s);
+                } catch (ActivityNotFoundException e) {
+                    startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                }
+                return 1;
+            }
+            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".files", f);
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(uri, "application/vnd.android.package-archive");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            return 0;
+        } catch (Exception e) {
+            Log.w(TAG, "installUpdate: " + e);
+            return 3;
+        }
+    }
+
     private void dlNote(String code) {
         try {
             JSONObject o = new JSONObject();
@@ -1117,6 +1163,30 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void cancelDownload(int id) {
             if (downloader != null) downloader.cancel(id);
+        }
+
+        // ---------------------------------------------------------------- in-app update (see update.js)
+
+        /** Starts downloading the new apk (https only). The page gets progress / done / error through __native_onUpd. */
+        @JavascriptInterface
+        public boolean updStart(final String url, final String version) {
+            return updater != null && updater.start(url, version);
+        }
+
+        @JavascriptInterface
+        public void updCancel() {
+            if (updater != null) updater.cancel();
+        }
+
+        /** See installUpdate(): 0 installer opened, 1 needs the permission (settings page opened), 2 file missing, 3 failed. */
+        @JavascriptInterface
+        public int updInstall() {
+            return onUi(() -> installUpdate(), Integer.valueOf(3));
+        }
+
+        @JavascriptInterface
+        public boolean updCanInstall() {
+            return canInstallApks();
         }
 
         /** Opens a finished download; false = no app can open it. */

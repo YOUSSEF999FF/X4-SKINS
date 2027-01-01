@@ -115,6 +115,7 @@
     window.__native_onDl = function (j) { var o = parse(j); if (o) ev.emit('dl', o); };
     window.__native_onLeave = function (url) { ev.emit('leave', url); };
     window.__native_onYt = function (what) { ev.emit('yt', String(what)); };
+    window.__native_onUpd = function (j) { var o = parse(j); if (o) ev.emit('upd', o); };     // in-app update: progress / done / error / permission
 
     return {
       has: !!B,
@@ -134,6 +135,16 @@
       leaveCancel: function () { try { if (B && B.leaveCancel) B.leaveCancel(); } catch (e) {} },
       cancelDownload: function (id) { try { if (B && B.cancelDownload) B.cancelDownload(id | 0); } catch (e) {} },
       openFile: function (ref, mime) { try { return !!(B && B.openFile && B.openFile(String(ref || ''), String(mime || ''))); } catch (e) { return false; } },
+      /* in-app update (see update.js): the shell downloads the apk into its private cache, checks it is OUR app (same package,
+         same signature, higher version) and then hands it to the system installer */
+      upd: {
+        has: !!(B && B.updStart),
+        start: function (url, ver) { try { return !!(B && B.updStart && B.updStart(String(url), String(ver || ''))); } catch (e) { return false; } },
+        cancel: function () { try { if (B && B.updCancel) B.updCancel(); } catch (e) {} },
+        /* 0 = the system installer opened, 1 = needs the "install unknown apps" permission (its settings page opened), 2 = the file is gone, 3 = failed */
+        install: function () { try { return B && B.updInstall ? (B.updInstall() | 0) : 3; } catch (e) { return 3; } },
+        canInstall: function () { try { return !B || !B.updCanInstall || !!B.updCanInstall(); } catch (e) { return true; } }
+      },
       /* the YouTube player of the Explanations page is a native view that sits over the page (see explain.js) */
       yt: {
         has: !!(B && B.ytLoad),

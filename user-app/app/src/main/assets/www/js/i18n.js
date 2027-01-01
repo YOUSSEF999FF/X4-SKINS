@@ -76,6 +76,86 @@
     'back': {
       ar: 'رجوع', en: 'Back', es: 'Volver', vi: 'Quay lại', hi: 'वापस', pt: 'Voltar'
     },
+    'upd.check': {
+      ar: 'التحقق من التحديثات', en: 'Check for updates', es: 'Buscar actualizaciones',
+      vi: 'Kiểm tra cập nhật', hi: 'अपडेट जाँचें', pt: 'Verificar atualizações'
+    },
+    'upd.checking': {
+      ar: 'جارٍ التحقق…', en: 'Checking…', es: 'Comprobando…',
+      vi: 'Đang kiểm tra…', hi: 'जाँच हो रही है…', pt: 'Verificando…'
+    },
+    'upd.latest': {
+      ar: 'أنت على آخر إصدار', en: 'You\'re up to date', es: 'Ya tienes la última versión',
+      vi: 'Bạn đang dùng bản mới nhất', hi: 'आपके पास नवीनतम संस्करण है', pt: 'Você está atualizado'
+    },
+    'upd.avail': {
+      ar: 'تحديث جديد متوفر', en: 'New update available', es: 'Nueva actualización disponible',
+      vi: 'Có bản cập nhật mới', hi: 'नया अपडेट उपलब्ध है', pt: 'Nova atualização disponível'
+    },
+    'upd.down': {
+      ar: 'جارٍ التنزيل', en: 'Downloading', es: 'Descargando',
+      vi: 'Đang tải', hi: 'डाउनलोड हो रहा है', pt: 'Baixando'
+    },
+    'upd.tapcancel': {
+      ar: 'اضغط للإلغاء', en: 'Tap to cancel', es: 'Toca para cancelar',
+      vi: 'Chạm để hủy', hi: 'रद्द करने के लिए दबाएँ', pt: 'Toque para cancelar'
+    },
+    'upd.ready': {
+      ar: 'جاهز للتثبيت', en: 'Ready to install', es: 'Listo para instalar',
+      vi: 'Sẵn sàng cài đặt', hi: 'इंस्टॉल के लिए तैयार', pt: 'Pronto para instalar'
+    },
+    'upd.fail': {
+      ar: 'تعذّر التحديث', en: 'Update failed', es: 'No se pudo actualizar',
+      vi: 'Cập nhật thất bại', hi: 'अपडेट विफल रहा', pt: 'Falha na atualização'
+    },
+    'upd.nocheck': {
+      ar: 'تعذّر التحقق', en: 'Couldn\'t check', es: 'No se pudo comprobar',
+      vi: 'Không thể kiểm tra', hi: 'जाँच नहीं हो सकी', pt: 'Não foi possível verificar'
+    },
+    'upd.retry': {
+      ar: 'اضغط لإعادة المحاولة', en: 'Tap to retry', es: 'Toca para reintentar',
+      vi: 'Chạm để thử lại', hi: 'फिर कोशिश करने के लिए दबाएँ', pt: 'Toque para tentar de novo'
+    },
+    'upd.install': {
+      ar: 'تثبيت', en: 'Install', es: 'Instalar',
+      vi: 'Cài đặt', hi: 'इंस्टॉल करें', pt: 'Instalar'
+    },
+    'upd.rtitle': {
+      ar: 'تم تنزيل التحديث', en: 'Update downloaded', es: 'Actualización descargada',
+      vi: 'Đã tải xong bản cập nhật', hi: 'अपडेट डाउनलोड हो गया', pt: 'Atualização baixada'
+    },
+    'upd.rmsg': {
+      ar: 'تم تنزيل أحدث إصدار وهو في انتظار ضغطك على «تثبيت». سيُغلق التطبيق أثناء التحديث، افتحه مرة أخرى بعد انتهاء التثبيت.', en: 'The latest version has been downloaded and is waiting for you to tap Install. The app will close while it updates — open it again when the install finishes.', es: 'La última versión se ha descargado y espera a que pulses Instalar. La app se cerrará durante la actualización: ábrela de nuevo al terminar.',
+      vi: 'Đã tải xong phiên bản mới nhất và đang chờ bạn bấm Cài đặt. Ứng dụng sẽ đóng trong lúc cập nhật, hãy mở lại sau khi cài xong.', hi: 'नवीनतम संस्करण डाउनलोड हो गया है और आपके इंस्टॉल दबाने का इंतज़ार कर रहा है। अपडेट के दौरान ऐप बंद हो जाएगा; इंस्टॉल पूरा होने पर उसे फिर खोलें।', pt: 'A versão mais recente foi baixada e aguarda você tocar em Instalar. O app será fechado durante a atualização; abra-o de novo quando terminar.'
+    },
+    'upd.perm': {
+      ar: 'الأندرويد يحتاج إذنك لتثبيت التحديثات من هذا التطبيق. فعّل «السماح من هذا المصدر» في الشاشة التالية ثم ارجع هنا، وسيكتمل التثبيت.', en: 'Android needs your permission to install updates from this app. Turn on “Allow from this source” on the next screen, then come back — the install will continue.', es: 'Android necesita tu permiso para instalar actualizaciones desde esta app. Activa «Permitir desde esta fuente» en la siguiente pantalla y vuelve: la instalación continuará.',
+      vi: 'Android cần bạn cho phép cài đặt bản cập nhật từ ứng dụng này. Hãy bật “Cho phép từ nguồn này” ở màn hình tiếp theo rồi quay lại, việc cài đặt sẽ tiếp tục.', hi: 'Android को इस ऐप से अपडेट इंस्टॉल करने के लिए आपकी अनुमति चाहिए। अगली स्क्रीन पर “इस स्रोत से अनुमति दें” चालू करें और वापस आएँ; इंस्टॉल आगे बढ़ेगा।', pt: 'O Android precisa da sua permissão para instalar atualizações deste app. Ative “Permitir desta fonte” na próxima tela e volte: a instalação continuará.'
+    },
+    'upd.e.net': {
+      ar: 'تعذّر التنزيل. تأكد من الاتصال ثم أعد المحاولة.', en: 'Download failed. Check your connection and try again.', es: 'La descarga falló. Revisa tu conexión e inténtalo de nuevo.',
+      vi: 'Tải xuống thất bại. Hãy kiểm tra kết nối và thử lại.', hi: 'डाउनलोड विफल रहा। कनेक्शन जाँचें और फिर कोशिश करें।', pt: 'Falha no download. Verifique a conexão e tente novamente.'
+    },
+    'upd.e.bad': {
+      ar: 'الملف الذي تم تنزيله غير صالح، فتم إيقاف التحديث لحماية تطبيقك.', en: 'The downloaded file isn\'t valid, so the update was stopped to keep your app safe.', es: 'El archivo descargado no es válido; se detuvo la actualización para proteger tu app.',
+      vi: 'Tệp đã tải không hợp lệ nên bản cập nhật đã bị dừng để bảo vệ ứng dụng của bạn.', hi: 'डाउनलोड की गई फ़ाइल मान्य नहीं है, इसलिए आपके ऐप की सुरक्षा के लिए अपडेट रोक दिया गया।', pt: 'O arquivo baixado não é válido; a atualização foi interrompida para proteger seu app.'
+    },
+    'upd.e.space': {
+      ar: 'لا توجد مساحة تخزين كافية للتحديث.', en: 'Not enough storage space for the update.', es: 'No hay espacio suficiente para la actualización.',
+      vi: 'Không đủ dung lượng để cập nhật.', hi: 'अपडेट के लिए पर्याप्त स्टोरेज नहीं है।', pt: 'Sem espaço de armazenamento suficiente para a atualização.'
+    },
+    'upd.e.app': {
+      ar: 'التحديث الداخلي يعمل داخل التطبيق المثبّت فقط.', en: 'In-app updates only work inside the installed app.', es: 'Las actualizaciones internas solo funcionan en la app instalada.',
+      vi: 'Cập nhật trong ứng dụng chỉ hoạt động trong ứng dụng đã cài.', hi: 'इन-ऐप अपडेट केवल इंस्टॉल किए गए ऐप में काम करते हैं।', pt: 'A atualização interna só funciona no app instalado.'
+    },
+    'upd.e.noapk': {
+      ar: 'رابط ملف التحديث غير مضاف بعد.', en: 'The update file link is not set yet.', es: 'El enlace del archivo de actualización aún no está configurado.',
+      vi: 'Chưa có liên kết tệp cập nhật.', hi: 'अपडेट फ़ाइल का लिंक अभी सेट नहीं है।', pt: 'O link do arquivo de atualização ainda não foi definido.'
+    },
+    'upd.e.old': {
+      ar: 'ملف التحديث على السيرفر لم يجهز بعد. حاول مرة أخرى بعد دقائق.', en: 'The update file on the server isn\'t ready yet. Try again in a few minutes.', es: 'El archivo de actualización del servidor aún no está listo. Inténtalo de nuevo en unos minutos.',
+      vi: 'Tệp cập nhật trên máy chủ chưa sẵn sàng. Hãy thử lại sau vài phút.', hi: 'सर्वर पर अपडेट फ़ाइल अभी तैयार नहीं है। कुछ मिनट बाद फिर कोशिश करें।', pt: 'O arquivo de atualização no servidor ainda não está pronto. Tente novamente em alguns minutos.'
+    },
     'update.later': {
       ar: 'لاحقًا', en: 'Later', es: 'Más tarde', vi: 'Để sau', hi: 'बाद में', pt: 'Mais tarde'
     },
