@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "rev": 2,
+  "wallpaper": "wall/w-myctoo1q.jpg",
+  "pos": [
+    50,
+    50
+  ],
+  "mode": "auto",
+  "dim": 1.8,
+  "icon": {
+    "custom": false,
+    "rev": 0,
+    "bg": "#02040B"
+  }
+}
