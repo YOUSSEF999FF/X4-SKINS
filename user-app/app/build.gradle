@@ -68,10 +68,13 @@ android {
         versionName vName
     }
 
-    // Two editions built from the SAME code and the SAME data/*.json:
+    // Three editions built from the SAME code:
     //   full = the normal app with all the effects            (com.ahmx.x4skins18max)
     //   lite = no effects at all, for weak phones             (com.ahmx.x4skins18max.lite  -> installs beside the full one)
-    // Edition files live in src/full and src/lite (assets/www/edition.js, and for lite: the app name + a green icon).
+    //   beta = the TESTING app: all the effects, orange icon  (com.ahmx.x4skins18max.beta  -> installs beside the others)
+    //          it reads its data from data-beta/ instead of data/ (the beta workflow sets that), so you can try anything
+    //          there before sending it to the users. Only the beta workflow builds it (gradle assembleBetaRelease).
+    // Edition files live in src/full, src/lite and src/beta (assets/www/edition.js, and for lite/beta: the app name + an icon).
     flavorDimensions 'edition'
     productFlavors {
         full {
@@ -80,6 +83,10 @@ android {
         lite {
             dimension 'edition'
             applicationIdSuffix '.lite'
+        }
+        beta {
+            dimension 'edition'
+            applicationIdSuffix '.beta'
         }
     }
 

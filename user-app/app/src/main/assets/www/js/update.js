@@ -61,7 +61,8 @@
   /* the direct apk link for THIS edition (internal update): apk.url / apk.urlLite, else the button link; https only */
   function apkUrl() {
     var a = (data && data.apk) || {};
-    var u = String(a.url || (data && data.button && data.button.url) || (data && data.url) || '').trim();
+    var own = window.X4_BETA && window.APP_CONFIG && window.APP_CONFIG.apk;      // the BETA app: its own fixed link (written by the beta workflow) beats the users' links, a BETA package can never install the users' apk
+    var u = String(a.url || own || (data && data.button && data.button.url) || (data && data.url) || '').trim();
     if (X4.perf.lite) {
       var own = typeof a.urlLite === 'string' ? a.urlLite.trim() : '';
       u = own || (u ? liteUrl(u, data) : '');
