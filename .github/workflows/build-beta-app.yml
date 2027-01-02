@@ -1,0 +1,174 @@
+name: Build BETA app (APK)
+
+# The TESTING edition of the users' app (package ...x4skins18max.beta, orange icon, "BETA" badge).
+# It reads its data from the folder data-beta/ (the admin app's "التجارب" channel) instead of data/.
+# It is published as a PRE-release with the fixed tag "beta", so the users' "latest release" is never touched.
+#
+# It runs:
+#   - by hand:  Actions -> "Build BETA app (APK)" -> Run workflow
+#   - by itself: right after the normal "Build user app (APK)" workflow finishes successfully
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Build user app (APK)"]
+    types: [completed]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-beta-app
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # when it is started by the other workflow, only go on if that one succeeded
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the sources are unpacked
+        run: |
+          if [ -f x4app.zip ]; then
+            echo "::error::x4app.zip is still in the repository root - wait for the normal 'Build user app (APK)' run to unpack it, then run this again."
+            exit 1
+          fi
+          if [ ! -f user-app/VERSION ]; then
+            echo "::error::user-app/VERSION not found - the app sources are not in the repository yet."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v4
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+
+      # 1.10.0 (the app version) + the build number of THIS workflow = 1.10.0.7 -> a newer build is always a bigger number
+      - name: Version
+        run: |
+          set -e
+          BASE="$(tr -d ' \r\n' < user-app/VERSION)"
+          [ -n "$BASE" ] || BASE=1.0.0
+          BASE3="$(echo "$BASE" | awk -F. '{print $1"."($2==""?0:$2)"."($3==""?0:$3)}')"
+          echo "VERSION_NAME=${BASE3}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+
+      # The BETA app has its OWN signing key (it is a different app, so it does not share the users' key).
+      # It is created once from the same SIGNING_PASSPHRASE secret, stored encrypted in signing/beta.jks.enc and reused,
+      # so every BETA build installs over the previous one.
+      - name: Signing key (BETA)
+        env:
+          PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
+        run: |
+          if [ -z "$PASSPHRASE" ] || [ "${#PASSPHRASE}" -lt 16 ]; then
+            echo "::warning::SIGNING_PASSPHRASE is missing or shorter than 16 characters - using a temporary debug key. The APK installs, but the BETA app will NOT be able to update itself (each build has a different key)."
+            exit 0
+          fi
+          mkdir -p signing
+          JKS="$RUNNER_TEMP/beta.jks"
+          if [ -f signing/beta.jks.enc ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:PASSPHRASE -in signing/beta.jks.enc -out "$JKS" \
+              || { echo "::error::SIGNING_PASSPHRASE does not match the stored BETA signing key"; exit 1; }
+          else
+            keytool -genkeypair -keystore "$JKS" -storetype PKCS12 -alias x4betakey -keyalg RSA -keysize 2048 -validity 36500 \
+              -storepass "$PASSPHRASE" -keypass "$PASSPHRASE" -dname "CN=X4 SKINS BETA, O=AHM X, C=EG"
+            openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:PASSPHRASE -in "$JKS" -out signing/beta.jks.enc
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add signing/beta.jks.enc
+            git commit -m "Add encrypted BETA signing key [skip ci]"
+            git push || echo "::warning::could not store the BETA signing key in the repo"
+          fi
+          echo "KEYSTORE_PATH=$JKS" >> "$GITHUB_ENV"
+          echo "HAVE_KEY=1" >> "$GITHUB_ENV"
+
+      # Points the app at data-beta/ (the testing data) and gives it its own fixed update link.
+      - name: Data location (data-beta/)
+        env:
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -e
+          WWW=user-app/app/src/main/assets/www
+          if [ -d data-beta ]; then
+            SRC=data-beta
+          else
+            SRC=data
+            echo "::warning::The folder data-beta/ does not exist yet. Open the admin app -> التجارب -> 'ابدأ بنسخة من المستخدمين'. Until then the BETA app shows the users' data."
+          fi
+          DATABASE="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${BRANCH}/data-beta/"
+          APK="https://github.com/${GITHUB_REPOSITORY}/releases/download/beta/X4-SKINS-BETA.apk"
+          cat > "$WWW/app-config.js" <<EOF
+          /* written by the BETA workflow */
+          window.APP_CONFIG = {
+            dataBase: '${DATABASE}',
+            apk: '${APK}',
+            appVersionFallback: '${VERSION_NAME}'
+          };
+          EOF
+          # the copy bundled inside the APK (used only when the phone is offline the first time): top-level json + ping.txt
+          mkdir -p "$WWW/data"
+          cp "$SRC"/*.json "$WWW/data/" 2>/dev/null || true
+          [ -f "$SRC/ping.txt" ] && cp "$SRC/ping.txt" "$WWW/data/" || true
+          cat "$WWW/app-config.js"
+
+      # The SITE page in BETA stays "not connected" unless you add BETA secrets (so experiments never touch the real site).
+      # To test the site from BETA: add repository secrets X4_BETA_SITE_URL and X4_BETA_APP_KEY (same values as the normal ones, or a test site).
+      - name: Connect the SITE section (optional)
+        env:
+          X4_SITE_URL: ${{ secrets.X4_BETA_SITE_URL }}
+          X4_APP_KEY: ${{ secrets.X4_BETA_APP_KEY }}
+          X4_APP_KID: ${{ secrets.X4_BETA_APP_KID }}
+        run: python3 user-app/gen_site_config.py
+
+      - name: Build BETA release APK
+        working-directory: user-app
+        env:
+          KEY_ALIAS: x4betakey
+          KEYSTORE_PASSWORD: ${{ secrets.SIGNING_PASSPHRASE }}
+          KEY_PASSWORD: ${{ secrets.SIGNING_PASSPHRASE }}
+        run: gradle assembleBetaRelease --no-daemon --stacktrace
+
+      - name: Collect APK
+        run: |
+          set -e
+          mkdir -p out
+          APK="$(ls user-app/app/build/outputs/apk/beta/release/*.apk | head -n 1)"
+          cp "$APK" out/X4-SKINS-BETA.apk
+          {
+            echo "### BETA APK ready: v${VERSION_NAME}"
+            echo ""
+            echo "- Download: Releases -> 'X4 SKINS BETA' (a pre-release) -> X4-SKINS-BETA.apk"
+            echo "- To send it to the BETA app from the inside: admin app -> التجارب -> دايلوج التحديث -> 'استخدم ${VERSION_NAME}'"
+            if [ -z "$HAVE_KEY" ]; then echo "- WARNING: built with a temporary key (no SIGNING_PASSPHRASE) - the BETA app cannot update itself."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: X4-SKINS-BETA-apk
+          path: out/*.apk
+
+      # One fixed pre-release called "beta": its asset is replaced by every build, so the link stays the same forever.
+      - name: Replace the old BETA asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete-asset beta X4-SKINS-BETA.apk --yes --repo "$GITHUB_REPOSITORY" || true
+
+      - name: Publish BETA pre-release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: beta
+          name: X4 SKINS BETA v${{ env.VERSION_NAME }}
+          body: |
+            Testing build (BETA). Not for the users.
+            Version ${{ env.VERSION_NAME }} · built from ${{ github.sha }}
+          prerelease: true
+          make_latest: false
+          files: out/X4-SKINS-BETA.apk
